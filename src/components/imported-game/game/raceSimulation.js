@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import * as CANNON from 'cannon-es';
-import { computeCarStats, DEFAULT_CUSTOMIZATION, DEFAULT_TUNING, PODIUM_REWARDS } from './catalog';
+import { applyCreditEarnRate, computeCarStats, DEFAULT_CUSTOMIZATION, DEFAULT_TUNING, PODIUM_REWARDS } from './catalog';
 import { DEFAULT_TRACK_MAP_ID, getTrackMapConfig } from './maps';
 import { createProceduralTextures } from './materials';
 import { buildCarRig, preloadPublicCarModels } from './carMesh';
@@ -560,6 +560,8 @@ export class RaceSimulationEngine {
                 carModel,
                 paintColor,
                 customization,
+                tireTrail: isPlayer ? (options.profile.tireTrail ?? 'none') : 'none',
+                festiveTrailAccum: 0,
                 gridSlot: lp.gridSlot,
                 stats: computeCarStats(carModel, upgrades, tuning),
                 rig,
@@ -785,6 +787,8 @@ export class RaceSimulationEngine {
             carModel: options.profile.carModel,
             paintColor: options.profile.paintColor,
             customization: { ...DEFAULT_CUSTOMIZATION, ...(options.profile.customization ?? {}) },
+            tireTrail: options.profile.tireTrail ?? 'none',
+            festiveTrailAccum: 0,
             gridSlot: 0,
             stats: computeCarStats(options.profile.carModel, options.profile.upgrades, options.profile.tuning),
             rig,
@@ -1919,6 +1923,20 @@ export class RaceSimulationEngine {
                     this.effects.spawnBurst(_v2, 1, sparkColor, 4.5, 0.28, 0.65);
                 }
             }
+            // Day 24 Festive Holiday Driving Tire Trail (presents, mini Christmas trees, ornaments & sparkles)
+            if (r.tireTrail === 'festive_holiday' && r.grounded && r.speed > 8) {
+                r.festiveTrailAccum = (r.festiveTrailAccum ?? 0) + dt;
+                const interval = r.nitroTimer > 0 ? 0.055 : 0.095;
+                if (r.festiveTrailAccum >= interval) {
+                    r.festiveTrailAccum = 0;
+                    _right.set(1, 0, 0).applyQuaternion(r.quat);
+                    _forward.set(0, 0, -1).applyQuaternion(r.quat);
+                    _v1.copy(r.pos).addScaledVector(_forward, -1.65).addScaledVector(_right, -0.92);
+                    _v2.copy(r.pos).addScaledVector(_forward, -1.65).addScaledVector(_right, 0.92);
+                    this.effects.spawnFestiveTrail(_v1, r.quat);
+                    this.effects.spawnFestiveTrail(_v2, r.quat);
+                }
+            }
         }
         // Update missiles, cryo mines, ion strikes, and Time Trial Ghost
         this.stepMissiles(dt);
@@ -2389,7 +2407,7 @@ export class RaceSimulationEngine {
                     this.driftBoosts++;
                     soundFX.playNitroBoost();
                     if (r.driftChain >= 2) {
-                        const bonusCr = r.driftChain * 12;
+                        const bonusCr = applyCreditEarnRate(r.driftChain * 12);
                         this.raceCoinsEarned += bonusCr;
                         this.addPopup(`CHAIN x${r.driftChain} +${bonusCr} CR`, '#d946ef', r.pos);
                     }
@@ -2742,10 +2760,11 @@ export class RaceSimulationEngine {
                     coin.active = false;
                     coin.respawnTimer = 10.0;
                     coin.mesh.visible = false;
-                    this.raceCoinsEarned += 25;
+                    const coinValue = applyCreditEarnRate(25);
+                    this.raceCoinsEarned += coinValue;
                     soundFX.playCoinPickup();
                     this.effects.spawnBurst(coin.position, 8, 0xffd700, 7, 0.35, 0.7);
-                    this.addPopup('+25 COINS', '#ffd700', coin.position);
+                    this.addPopup(`+${coinValue} COINS`, '#ffd700', coin.position);
                     break;
                 }
             }
@@ -2873,8 +2892,9 @@ export class RaceSimulationEngine {
                 if (other.pos.distanceTo(r.pos) < 17) {
                     if (r.isPlayer) {
                         this.combatHits++;
-                        this.raceCoinsEarned += 35;
-                        this.addPopup('EMP HIT +35', '#00f0ff', other.pos);
+                        const empCr = applyCreditEarnRate(35);
+                        this.raceCoinsEarned += empCr;
+                        this.addPopup(`EMP HIT +${empCr}`, '#00f0ff', other.pos);
                     }
                     if (other.body) {
                         this.applyHitToRacer(other, 'emp', r.id);
@@ -2972,8 +2992,9 @@ export class RaceSimulationEngine {
                             this.hitstopTimer = 0.045;
                             this.cameraShake = Math.max(this.cameraShake, 0.45);
                             this.combatHits++;
-                            this.raceCoinsEarned += 50;
-                            this.addPopup('DIRECT HIT +50', '#ff3b5c', r.pos);
+                            const hitCr = applyCreditEarnRate(50);
+                            this.raceCoinsEarned += hitCr;
+                            this.addPopup(`DIRECT HIT +${hitCr}`, '#ff3b5c', r.pos);
                         }
                         if (r.body) {
                             this.applyHitToRacer(r, 'missile', m.ownerId);
@@ -3019,8 +3040,9 @@ export class RaceSimulationEngine {
                         soundFX.playCryoShatter();
                         if (m.ownerId === this.playerId) {
                             this.combatHits++;
-                            this.raceCoinsEarned += 40;
-                            this.addPopup('CRYO TRAP +40', '#38bdf8', r.pos);
+                            const cryoCr = applyCreditEarnRate(40);
+                            this.raceCoinsEarned += cryoCr;
+                            this.addPopup(`CRYO TRAP +${cryoCr}`, '#38bdf8', r.pos);
                         }
                         if (r.body) {
                             this.applyHitToRacer(r, 'cryo', m.ownerId);
@@ -3066,8 +3088,9 @@ export class RaceSimulationEngine {
                     if (r.pos.distanceTo(s.pos) < 8.5) {
                         if (s.ownerId === this.playerId) {
                             this.combatHits++;
-                            this.raceCoinsEarned += 55;
-                            this.addPopup('ION STRIKE +55', '#e879f9', r.pos);
+                            const ionCr = applyCreditEarnRate(55);
+                            this.raceCoinsEarned += ionCr;
+                            this.addPopup(`ION STRIKE +${ionCr}`, '#e879f9', r.pos);
                         }
                         if (r.body) {
                             this.applyHitToRacer(r, 'ion', s.ownerId);

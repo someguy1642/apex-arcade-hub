@@ -2,8 +2,9 @@ import { useEffect, useRef, useState, useCallback } from 'react';
 import { io } from 'socket.io-client';
 import { Play, Wrench, Users, Coins, Volume2, VolumeX, Target, CheckCircle2, MessageSquare, Pencil, AlertTriangle, RefreshCw, Crown, Infinity as InfinityIcon, LogIn, LogOut, Film, Upload, Package, CalendarDays, MapPin, Clock, Lock, Car, Gift, Snowflake, } from 'lucide-react';
 import { createUserWithEmailAndPassword, onAuthStateChanged, sendPasswordResetEmail, signInWithEmailAndPassword, signInWithPopup, signOut, } from './cloudAuth';
-import { addAdminCoins, createFreshDefaultProfile, equipAdminSleigh, grantAllUnlocks, hasAnnouncedStreakForDate, hasClaimedDailyLoginReward, hasInfiniteCoins, hasSeenWelcomeGuide, isKingAdmin, loadProfile, loadSelectedMapId, markDailyLoginRewardClaimed, markStreakAnnouncedForDate, markWelcomeGuideSeen, purchaseOrSelectCar, purchaseUpgrade, saveProfile, saveSelectedMapId, setActiveStorageScope, setInfiniteCoins, } from './game/storage';
+import { addAdminCoins, createFreshDefaultProfile, equipAdminSleigh, grantAllUnlocks, hasAnnouncedStreakForDate, hasClaimedDailyLoginReward, hasInfiniteCoins, hasSeenWelcomeGuide, isKingAdmin, loadProfile, loadSelectedMapId, markDailyLoginRewardClaimed, markStreakAnnouncedForDate, markWelcomeGuideSeen, purchaseOrSelectCar, purchaseOrSelectPaint, purchaseUpgrade, saveProfile, saveSelectedMapId, selectTireTrail, setActiveStorageScope, setInfiniteCoins, } from './game/storage';
 import { canAccessSleigh } from './game/christmasEvent';
+import { canOpenAdventDoor, getDecemberDayInfo } from './game/adventCalendar';
 import { auth, googleProvider } from './cloudAuth';
 import { clearCloudSyncCache, createCloudProfile, fetchGlobalTop10, loadCloudProfile, saveCloudProfile, syncLeaderboardEntry, } from './game/accountSync';
 import { applyRaceStatsToMissions, ensureTodayMissions } from './game/missions';
@@ -30,6 +31,7 @@ import { LoginStreakCard } from './components/LoginStreakCard';
 import { LoginStreakHistoryModal } from './components/LoginStreakHistoryModal';
 import { ChristmasCountdownBanner } from './components/ChristmasCountdownBanner';
 import { ChristmasWheelModal } from './components/ChristmasWheelModal';
+import { AdventCalendarModal } from './components/AdventCalendarModal';
 import { SnowfallOverlay } from './components/SnowfallOverlay';
 import { AuthGateModal, } from './components/AuthGateModal';
 const INITIAL_HUD = {
@@ -148,6 +150,7 @@ export default function ImportedGame() {
     const [adminOpen, setAdminOpen] = useState(false);
     const [showCases, setShowCases] = useState(false);
     const [showChristmasWheel, setShowChristmasWheel] = useState(false);
+    const [showAdventCalendar, setShowAdventCalendar] = useState(false);
     const [showWelcomeModal, setShowWelcomeModal] = useState(false);
     const [showStreakHistory, setShowStreakHistory] = useState(false);
     const [webglError, setWebglError] = useState(null);
@@ -237,6 +240,8 @@ export default function ImportedGame() {
     showCasesRef.current = showCases;
     const showChristmasWheelRef = useRef(showChristmasWheel);
     showChristmasWheelRef.current = showChristmasWheel;
+    const showAdventCalendarRef = useRef(showAdventCalendar);
+    showAdventCalendarRef.current = showAdventCalendar;
     const showAuthModalRef = useRef(showAuthModal);
     showAuthModalRef.current = showAuthModal;
     const showWelcomeModalRef = useRef(showWelcomeModal);
@@ -1489,6 +1494,7 @@ export default function ImportedGame() {
                 !adminOpenRef.current &&
                 !showCasesRef.current &&
                 !showChristmasWheelRef.current &&
+                !showAdventCalendarRef.current &&
                 !showAuthModalRef.current &&
                 !showWelcomeModalRef.current &&
                 !showStreakHistoryRef.current &&
@@ -1509,6 +1515,10 @@ export default function ImportedGame() {
                 }
                 if (showChristmasWheelRef.current) {
                     setShowChristmasWheel(false);
+                    return;
+                }
+                if (showAdventCalendarRef.current) {
+                    setShowAdventCalendar(false);
                     return;
                 }
                 if (showCasesRef.current) {
@@ -1558,6 +1568,7 @@ export default function ImportedGame() {
                 !showLobbyRef.current &&
                 !showCasesRef.current &&
                 !showChristmasWheelRef.current &&
+                !showAdventCalendarRef.current &&
                 !showNamePickerRef.current &&
                 !showStreakHistoryRef.current) {
                 e.preventDefault();
@@ -2187,13 +2198,26 @@ export default function ImportedGame() {
         }
     };
     const handleSelectPaint = (hex) => {
-        soundFX.playUpgradeClick();
-        setProfile((prev) => {
-            const next = { ...prev, paintColor: hex };
-            saveProfile(next);
+        soundFX.ensureUnlocked();
+        const next = purchaseOrSelectPaint(profileRef.current, hex, authUserRef.current?.email);
+        if (next) {
+            soundFX.playUpgradeClick();
+            profileRef.current = next;
+            setProfile(next);
             syncProfileToCloud(next);
-            return next;
-        });
+        }
+        else {
+            showAdminNoticeToast('Not enough CR to unlock this paint colour!', 'warning');
+        }
+    };
+    const handleSelectTireTrail = (trailId) => {
+        const next = selectTireTrail(profileRef.current, trailId);
+        if (next) {
+            soundFX.playUpgradeClick();
+            profileRef.current = next;
+            setProfile(next);
+            syncProfileToCloud(next);
+        }
     };
     const handleSelectOrUnlockCar = (carId) => {
         soundFX.ensureUnlocked();
@@ -2831,6 +2855,36 @@ export default function ImportedGame() {
 
               <ChristmasCountdownBanner onOpenModal={handleOpenChristmasWheel}/>
 
+              {(() => {
+                const decInfo = getDecemberDayInfo();
+                const openedCount = Array.isArray(profile.adventOpenedDays) ? profile.adventOpenedDays.length : 0;
+                const doorReady = decInfo.activeDoorDay !== null && canOpenAdventDoor(decInfo.activeDoorDay, profile.adventOpenedDays);
+                return (<button type="button" onClick={() => {
+                        soundFX.ensureUnlocked();
+                        setChatOpen(false);
+                        setShowAdventCalendar(true);
+                    }} className="pointer-events-auto w-full rounded-lg border border-emerald-400/55 bg-gradient-to-r from-[#092419]/92 via-[#191522]/92 to-[#2a0f18]/92 hover:border-amber-300/80 px-3 py-2.5 flex items-center justify-between gap-3 cursor-pointer transition-colors shadow-[0_6px_22px_rgba(16,185,129,0.2)]">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <CalendarDays className="w-5 h-5 text-emerald-300 shrink-0"/>
+                      <div className="min-w-0 text-left">
+                        <div className="font-display text-xs font-bold text-amber-200 uppercase tracking-wider truncate">
+                          Christmas Advent Calendar
+                        </div>
+                        <div className="text-[11px] text-slate-200/85 truncate">
+                          {doorReady
+                            ? `Door ${decInfo.activeDoorDay} is ready to open today!`
+                            : `${openedCount}/24 doors opened · Dec 24 Festive Tire Trail`}
+                        </div>
+                      </div>
+                    </div>
+                    <span className={`rounded-md px-2.5 py-1 font-mono text-[11px] font-extrabold shrink-0 whitespace-nowrap border ${doorReady
+                        ? 'bg-amber-400/25 border-amber-300/70 text-amber-200 animate-pulse'
+                        : 'bg-emerald-500/20 border-emerald-400/45 text-emerald-200'}`}>
+                      {doorReady ? `Open #${decInfo.activeDoorDay}` : 'Open Calendar'}
+                    </span>
+                  </button>);
+            })()}
+
               <div className="text-xs text-slate-300/80 drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)]">
                 WASD or Joystick · Shift Drift · T Chat
               </div>
@@ -2890,7 +2944,7 @@ export default function ImportedGame() {
         })()}
 
       {/* 3D GARAGE OVERLAY */}
-      {screen === 'garage' && (<GarageOverlay profile={profile} isAdmin={isAdmin} userEmail={authUser?.email ?? null} onOpenAdmin={() => setAdminOpen(true)} onSelectPaint={handleSelectPaint} onSelectOrUnlockCar={handleSelectOrUnlockCar} onUpgrade={handleUpgrade} onCameraPreset={(p) => garageEngineRef.current?.setCameraPreset(p)} onBack={() => setScreen('title')} onStartRace={() => startSoloOrLobbyRace(false)}/>)}
+      {screen === 'garage' && (<GarageOverlay profile={profile} isAdmin={isAdmin} userEmail={authUser?.email ?? null} onOpenAdmin={() => setAdminOpen(true)} onSelectPaint={handleSelectPaint} onSelectTireTrail={handleSelectTireTrail} onSelectOrUnlockCar={handleSelectOrUnlockCar} onUpgrade={handleUpgrade} onCameraPreset={(p) => garageEngineRef.current?.setCameraPreset(p)} onBack={() => setScreen('title')} onStartRace={() => startSoloOrLobbyRace(false)}/>)}
 
       {/* IN-RACE HUD */}
       {(screen === 'playing' || screen === 'paused') && (<RaceHud hud={hud} isTrackWait={isTrackWait} streakMultiplier={streakMultiplier} minimapPath={minimapPath} muted={muted} joystickEnabled={joystickEnabled} isPaused={screen === 'paused'} isAdmin={isAdmin} socketConnected={socketConnected} chatMessages={chatMessages} chatConnected={socketConnected} chatRoomId={roomState?.roomId ?? 'APEX-1'} chatOpen={chatOpen} unreadChatCount={unreadChatCount} trollOpen={trollOpen} trollUnlocked={trollUnlocked} trackMapOpen={trackMapOpen} onToggleMute={handleToggleMute} onToggleJoystick={handleToggleJoystick} onToggleChat={handleToggleChat} onCloseChat={handleCloseChat} onSendChat={handleSendChat} onToggleTroll={handleToggleTroll} onCloseTroll={handleCloseTroll} onToggleTrackMap={handleToggleTrackMap} onCloseTrackMap={handleCloseTrackMap} onUnlockTroll={handleUnlockTroll} onLockTroll={handleLockTroll} onTriggerTroll={handleTriggerTroll} onGrantGodShield={handleGrantGodShield} onToggleMilitaryJet={handleToggleMilitaryJet} onReturnToTrack={handleReturnToTrack} onJoystickChange={handleJoystickChange} onTouchAction={handleTouchAction} onToggleSpectate={handleAdminToggleSpectate} onSpectateTarget={handleSpectateTarget} onCycleSpectateTarget={handleCycleSpectateTarget} onToggleSpectateCam={handleToggleSpectateCam} onSkipCountdown={handleSkipCountdown} onAdminEndRace={handleAdminEndRace} onAdminResetRoom={handleAdminResetRoom} onAdminBoost={handleAdminBoost} onOpenAdminPanel={handleOpenAdminPanel} arenaState={arenaState} arenaCountdownSec={arenaCountdownSec} localSocketId={localSocketId} canLaunchRace={!roomState || roomState.hostId === localSocketId || roomState.players.length <= 1 || isAdmin} onJoinNextRace={handleJoinNextRace} onLeaveNextRace={handleLeaveNextRace} onVoteMap={handleSelectMap} onStartMultiplayerRace={handleStartMultiplayerRace} onOpenLobbyFromTrack={handleOpenLobbyFromTrack} onExitTrackWait={exitTrackWait} onPause={handlePauseRace}/>)}
@@ -2944,6 +2998,15 @@ export default function ImportedGame() {
                 setAuthNotice(null);
                 setShowAuthModal(true);
             }} onClose={handleCloseChristmasWheel}/>)}
+
+      {/* 24-DOOR CHRISTMAS ADVENT CALENDAR MODAL */}
+      {!accountLocked && showAdventCalendar && (<AdventCalendarModal profile={profile} onUpdateProfile={(updater) => {
+                const next = typeof updater === 'function' ? updater(profileRef.current) : updater;
+                profileRef.current = next;
+                saveProfile(next);
+                syncProfileToCloud(next, true);
+                setProfile(next);
+            }} onClose={() => setShowAdventCalendar(false)}/>)}
 
       {/* Floating Admin Notice / Reward Banner outside active racing */}
       {!accountLocked && adminToast && screen !== 'playing' && screen !== 'paused' && (<div className="pointer-events-none fixed top-5 left-1/2 -translate-x-1/2 z-[60] max-w-md w-[90%]">

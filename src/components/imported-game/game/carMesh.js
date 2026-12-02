@@ -279,8 +279,10 @@ const CAR_ASSET_SPECS = {
             rr: [0.72, 0.45, 1.25],
         },
         exhaustPositions: [
-            [-0.44, 0.38, 2.02],
-            [0.44, 0.38, 2.02],
+            [-0.96, 0.62, 1.98],
+            [0.96, 0.62, 1.98],
+            [-0.56, 1.06, 2.08],
+            [0.56, 1.06, 2.08],
         ],
         brakeLightPositions: [
             [-0.7, 0.32, 2.05, 0.26],
@@ -295,7 +297,7 @@ const CAR_ASSET_SPECS = {
         skirtRange: { x: 1.0, y: 0.25, zStart: -0.6, zEnd: 0.6 },
         roofAddon: 'sleighwing',
         roofY: 2.1,
-        flameColor: 0xffd700,
+        flameColor: 0xff6b1a,
         accentHex: 0xfbbf24,
         preserveGltfMaterials: true,
         noWheels: true,
@@ -811,6 +813,8 @@ export function buildCarRig(options) {
     // 7. Model-Specific & Upgrade-Responsive Roof / Aero Assemblies
     let policeRedMat = null;
     let policeBlueMat = null;
+    let sleighRocketGlowMat = null;
+    let sleighRocketCoreMat = null;
     const wingScale = 1 + (upgrades?.handling ?? 1) * 0.035;
     if (spec.roofAddon === 'sharkfin') {
         const sharkShape = new THREE.Shape();
@@ -884,7 +888,105 @@ export function buildCarRig(options) {
         detailGroup.add(scoop, wingBlade);
     }
     else if (spec.roofAddon === 'sleighwing') {
-        // Keep the authentic real 3D Santa Sleigh silhouette uncluttered!
+        // Redesigned Turbo Holiday Sleigh: 4 side & upper rear turbo rocket pods that light up on nitro/speedboost + festive trim
+        const rocketBodyMat = trackMat(new THREE.MeshStandardMaterial({
+            color: 0xb91c1c,
+            metalness: 0.68,
+            roughness: 0.24,
+        }));
+        const rocketGoldMat = trackMat(new THREE.MeshStandardMaterial({
+            color: 0xfbbf24,
+            metalness: 0.88,
+            roughness: 0.2,
+        }));
+        const rocketNozzleMat = trackMat(new THREE.MeshStandardMaterial({
+            color: 0x1e293b,
+            metalness: 0.85,
+            roughness: 0.32,
+        }));
+        sleighRocketGlowMat = trackMat(new THREE.MeshStandardMaterial({
+            color: 0xffb703,
+            emissive: 0xff5500,
+            emissiveIntensity: 0.45,
+            metalness: 0.25,
+            roughness: 0.2,
+        }));
+        sleighRocketCoreMat = trackMat(new THREE.MeshStandardMaterial({
+            color: 0x38f9ff,
+            emissive: 0x00e5ff,
+            emissiveIntensity: 0.35,
+            metalness: 0.15,
+            roughness: 0.15,
+        }));
+        const podBarrelGeo = trackGeo(new THREE.CylinderGeometry(0.17, 0.21, 1.38, 16));
+        podBarrelGeo.rotateX(Math.PI / 2);
+        const podNoseGeo = trackGeo(new THREE.ConeGeometry(0.17, 0.42, 16));
+        podNoseGeo.rotateX(-Math.PI / 2);
+        const podNozzleGeo = trackGeo(new THREE.CylinderGeometry(0.16, 0.24, 0.34, 16));
+        podNozzleGeo.rotateX(Math.PI / 2);
+        const podRingGeo = trackGeo(new THREE.TorusGeometry(0.205, 0.036, 10, 20));
+        const podCoreGeo = trackGeo(new THREE.CylinderGeometry(0.125, 0.125, 0.08, 14));
+        podCoreGeo.rotateX(Math.PI / 2);
+        const finGeo = trackGeo(new THREE.BoxGeometry(0.04, 0.32, 0.44));
+        const strutGeo = trackGeo(new THREE.BoxGeometry(0.36, 0.08, 0.18));
+        const rocketConfigs = [
+            { x: -0.96, y: 0.62, z: 1.18, scale: 1.0, side: -1 },
+            { x: 0.96, y: 0.62, z: 1.18, scale: 1.0, side: 1 },
+            { x: -0.56, y: 1.06, z: 1.32, scale: 0.84, side: -1 },
+            { x: 0.56, y: 1.06, z: 1.32, scale: 0.84, side: 1 },
+        ];
+        for (const cfg of rocketConfigs) {
+            const pod = new THREE.Group();
+            pod.position.set(cfg.x, cfg.y, cfg.z);
+            pod.scale.setScalar(cfg.scale);
+            const barrel = new THREE.Mesh(podBarrelGeo, rocketBodyMat);
+            const nose = new THREE.Mesh(podNoseGeo, rocketGoldMat);
+            nose.position.z = -0.88;
+            const nozzle = new THREE.Mesh(podNozzleGeo, rocketNozzleMat);
+            nozzle.position.z = 0.78;
+            const ringFront = new THREE.Mesh(podRingGeo, rocketGoldMat);
+            ringFront.position.z = -0.45;
+            const ringGlow = new THREE.Mesh(podRingGeo, sleighRocketGlowMat);
+            ringGlow.position.z = 0.55;
+            const nozzleCore = new THREE.Mesh(podCoreGeo, sleighRocketCoreMat);
+            nozzleCore.position.z = 0.92;
+            const topFin = new THREE.Mesh(finGeo, rocketGoldMat);
+            topFin.position.set(0, 0.24, 0.35);
+            const sideFin = new THREE.Mesh(finGeo, rocketBodyMat);
+            sideFin.rotation.z = Math.PI / 2;
+            sideFin.position.set(cfg.side * 0.24, 0, 0.35);
+            const strut = new THREE.Mesh(strutGeo, rocketGoldMat);
+            strut.position.set(-cfg.side * 0.26, -0.05, 0.05);
+            pod.add(barrel, nose, nozzle, ringFront, ringGlow, nozzleCore, topFin, sideFin, strut);
+            detailGroup.add(pod);
+        }
+        // Festive glowing fairy-light rail dots along both sleigh flanks
+        const fairyGeo = trackGeo(new THREE.SphereGeometry(0.055, 8, 8));
+        const fairyColors = [0xff2e55, 0x22c55e, 0xfbbf24, 0x38bdf8];
+        const fairyMats = fairyColors.map((hex) => trackMat(new THREE.MeshStandardMaterial({
+            color: hex,
+            emissive: hex,
+            emissiveIntensity: 1.4,
+            roughness: 0.2,
+        })));
+        for (const side of [-1, 1]) {
+            for (let i = 0; i < 6; i++) {
+                const bulb = new THREE.Mesh(fairyGeo, fairyMats[i % fairyMats.length]);
+                bulb.position.set(side * 1.08, 0.88 + Math.sin(i * 0.9) * 0.06, -1.3 + i * 0.52);
+                detailGroup.add(bulb);
+            }
+        }
+        // Festive turbo gift & gold booster manifold across rear deck
+        const manifold = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(1.12, 0.2, 0.34)), rocketGoldMat);
+        manifold.position.set(0, 0.92, 1.32);
+        const giftMat = trackMat(new THREE.MeshStandardMaterial({ color: 0x10b981, metalness: 0.25, roughness: 0.35 }));
+        const giftBox = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.46, 0.38, 0.42)), giftMat);
+        giftBox.position.set(0, 1.2, 1.05);
+        const ribbonA = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.48, 0.4, 0.09)), rocketGoldMat);
+        ribbonA.position.copy(giftBox.position);
+        const ribbonB = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.09, 0.4, 0.44)), rocketGoldMat);
+        ribbonB.position.copy(giftBox.position);
+        detailGroup.add(manifold, giftBox, ribbonA, ribbonB);
     }
     else {
         // 'gtwing' (Volt) & 'f1wing' (Valkyrie): Swan-neck carbon rear wing + dorsal airbox/T-cam
@@ -1151,12 +1253,24 @@ export function buildCarRig(options) {
                 bl.visible = braking;
             }
             underglowMesh.visible = nitroActive;
+            if (sleighRocketGlowMat && sleighRocketCoreMat) {
+                const rocketPulse = nitroActive ? 3.2 + Math.sin(strobeTimer * 4.5) * 0.9 : 0.45;
+                const corePulse = nitroActive ? 4.4 + Math.cos(strobeTimer * 6.0) * 1.1 : 0.35;
+                sleighRocketGlowMat.emissiveIntensity = rocketPulse;
+                sleighRocketCoreMat.emissiveIntensity = corePulse;
+                sleighRocketGlowMat.emissive.setHex(nitroActive ? 0xff4500 : 0xb45309);
+                sleighRocketCoreMat.emissive.setHex(nitroActive ? 0x38f9ff : 0x0284c7);
+            }
             for (let i = 0; i < nitroFlames.length; i++) {
                 const fl = nitroFlames[i];
                 fl.visible = nitroActive;
                 if (nitroActive) {
-                    const flicker = 0.85 + Math.random() * 0.45;
-                    fl.scale.set(1, 1, flicker * (i === 0 ? 1 : 0.95));
+                    const isSleighRocket = spec.roofAddon === 'sleighwing';
+                    const flicker = isSleighRocket
+                        ? 1.15 + Math.random() * 0.65
+                        : 0.85 + Math.random() * 0.45;
+                    const widthBoost = isSleighRocket ? 1.35 : 1;
+                    fl.scale.set(widthBoost, widthBoost, flicker * (i === 0 ? 1 : 0.95));
                 }
             }
             if (policeRedMat && policeBlueMat) {

@@ -1,6 +1,41 @@
 import { hasVerifiedAdminRole } from '../cloudAuth';
 export const CREATOR_EMAIL = 'lukas.raganitsch@icloud.com';
 export const CHRISTMAS_SLEIGH_TOTAL_COPIES = 359;
+export const SLEIGH_WHEEL_DROP_CHANCE = 0.0001; // 0.01%
+export const WHEEL_REWARDS = {
+    sleighFallbackCoins: 250,
+    sleighDuplicateCoins: 200,
+    jackpotCoins: 300,
+    purseCoins: 150,
+    stipendCoins: 90,
+    cashCoins: 45,
+    paintDuplicateCoins: 60,
+    underglowDuplicateCoins: 50,
+};
+export function pickChristmasWheelSegment(rand, sleighRemaining) {
+    if (sleighRemaining > 0 && rand < SLEIGH_WHEEL_DROP_CHANCE) {
+        return 0;
+    }
+    if (rand < 0.14) {
+        return 1;
+    }
+    if (rand < 0.29) {
+        return 2;
+    }
+    if (rand < 0.46) {
+        return 3;
+    }
+    if (rand < 0.60) {
+        return 4;
+    }
+    if (rand < 0.76) {
+        return 5;
+    }
+    if (rand < 0.88) {
+        return 6;
+    }
+    return 7;
+}
 // Fixed synchronized global launch timestamp (24h from update preparation: 2026-12-03 01:22:00 PST)
 export const DEFAULT_CHRISTMAS_TARGET_MS = Date.parse('2026-12-03T01:22:00-08:00');
 const OVERRIDE_TARGET_KEY = 'apex_xmas_target_v2';

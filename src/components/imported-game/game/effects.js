@@ -33,6 +33,11 @@ export class RaceEffectsManager {
     ionRingGeo;
     ionBeamMat;
     ionRingMat;
+    festivePool = [];
+    maxFestiveProps = 56;
+    festiveCursor = 0;
+    festiveGeos = [];
+    festiveMats = [];
     constructor(scene) {
         this.scene = scene;
         // 1. Pooled Particle InstancedMesh
@@ -207,6 +212,117 @@ export class RaceEffectsManager {
             side: THREE.DoubleSide,
             depthWrite: false,
         });
+        // 6. Pooled Festive Holiday Tire Trail Props (presents, mini Christmas trees, ornaments)
+        this.initFestiveTrailPool();
+    }
+    initFestiveTrailPool() {
+        const presentBoxGeo = new THREE.BoxGeometry(0.46, 0.42, 0.46);
+        const ribbonAGeo = new THREE.BoxGeometry(0.49, 0.44, 0.1);
+        const ribbonBGeo = new THREE.BoxGeometry(0.1, 0.44, 0.49);
+        const bowGeo = new THREE.OctahedronGeometry(0.11, 0);
+        const trunkGeo = new THREE.CylinderGeometry(0.06, 0.08, 0.2, 6);
+        const treeConeBotGeo = new THREE.ConeGeometry(0.32, 0.42, 7);
+        const treeConeMidGeo = new THREE.ConeGeometry(0.24, 0.36, 7);
+        const treeConeTopGeo = new THREE.ConeGeometry(0.16, 0.28, 7);
+        const starGeo = new THREE.OctahedronGeometry(0.09, 0);
+        const baubleGeo = new THREE.SphereGeometry(0.21, 10, 10);
+        const capGeo = new THREE.CylinderGeometry(0.06, 0.06, 0.08, 8);
+        this.festiveGeos = [
+            presentBoxGeo, ribbonAGeo, ribbonBGeo, bowGeo,
+            trunkGeo, treeConeBotGeo, treeConeMidGeo, treeConeTopGeo, starGeo,
+            baubleGeo, capGeo,
+        ];
+        const presentColors = [0xe11d48, 0x10b981, 0x2563eb, 0x9333ea];
+        const presentMats = presentColors.map((hex) => new THREE.MeshStandardMaterial({
+            color: hex, emissive: hex, emissiveIntensity: 0.22, roughness: 0.32, metalness: 0.2,
+        }));
+        const goldRibbonMat = new THREE.MeshStandardMaterial({
+            color: 0xfbbf24, emissive: 0xd97706, emissiveIntensity: 0.45, roughness: 0.22, metalness: 0.72,
+        });
+        const whiteRibbonMat = new THREE.MeshStandardMaterial({
+            color: 0xf8fafc, emissive: 0x94a3b8, emissiveIntensity: 0.25, roughness: 0.28, metalness: 0.2,
+        });
+        const pineMat = new THREE.MeshStandardMaterial({
+            color: 0x15803d, emissive: 0x052e16, emissiveIntensity: 0.35, roughness: 0.65, metalness: 0.08,
+        });
+        const trunkMat = new THREE.MeshStandardMaterial({
+            color: 0x78350f, roughness: 0.85,
+        });
+        const starMat = new THREE.MeshStandardMaterial({
+            color: 0xfef08a, emissive: 0xfbbf24, emissiveIntensity: 1.5, roughness: 0.15,
+        });
+        const baubleRedMat = new THREE.MeshStandardMaterial({
+            color: 0xff2e55, emissive: 0xbe123c, emissiveIntensity: 0.55, roughness: 0.12, metalness: 0.82,
+        });
+        const baubleCyanMat = new THREE.MeshStandardMaterial({
+            color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.55, roughness: 0.12, metalness: 0.82,
+        });
+        this.festiveMats = [
+            ...presentMats, goldRibbonMat, whiteRibbonMat, pineMat, trunkMat, starMat, baubleRedMat, baubleCyanMat,
+        ];
+        for (let i = 0; i < this.maxFestiveProps; i++) {
+            const g = new THREE.Group();
+            const kind = i % 3; // 0 = present, 1 = Christmas tree, 2 = ornament
+            if (kind === 0) {
+                const box = new THREE.Mesh(presentBoxGeo, presentMats[i % presentMats.length]);
+                box.position.y = 0.21;
+                const ribMat = i % 2 === 0 ? goldRibbonMat : whiteRibbonMat;
+                const rA = new THREE.Mesh(ribbonAGeo, ribMat);
+                rA.position.y = 0.21;
+                const rB = new THREE.Mesh(ribbonBGeo, ribMat);
+                rB.position.y = 0.21;
+                const bow = new THREE.Mesh(bowGeo, ribMat);
+                bow.position.y = 0.46;
+                g.add(box, rA, rB, bow);
+            }
+            else if (kind === 1) {
+                const trunk = new THREE.Mesh(trunkGeo, trunkMat);
+                trunk.position.y = 0.1;
+                const bot = new THREE.Mesh(treeConeBotGeo, pineMat);
+                bot.position.y = 0.36;
+                const mid = new THREE.Mesh(treeConeMidGeo, pineMat);
+                mid.position.y = 0.58;
+                const top = new THREE.Mesh(treeConeTopGeo, pineMat);
+                top.position.y = 0.78;
+                const star = new THREE.Mesh(starGeo, starMat);
+                star.position.y = 0.96;
+                g.add(trunk, bot, mid, top, star);
+            }
+            else {
+                const ball = new THREE.Mesh(baubleGeo, i % 2 === 0 ? baubleRedMat : baubleCyanMat);
+                ball.position.y = 0.22;
+                const cap = new THREE.Mesh(capGeo, goldRibbonMat);
+                cap.position.y = 0.43;
+                g.add(ball, cap);
+            }
+            g.visible = false;
+            this.scene.add(g);
+            this.festivePool.push({
+                group: g,
+                vel: new THREE.Vector3(),
+                spinY: 0,
+                life: 0,
+                maxLife: 1.35,
+                baseScale: 1,
+            });
+        }
+    }
+    spawnFestiveTrail(pos, quat) {
+        const item = this.festivePool[this.festiveCursor];
+        this.festiveCursor = (this.festiveCursor + 1) % this.maxFestiveProps;
+        item.group.position.copy(pos);
+        item.group.position.y += 0.12;
+        item.group.quaternion.copy(quat);
+        item.vel.set((Math.random() - 0.5) * 2.2, 2.1 + Math.random() * 1.4, (Math.random() - 0.5) * 2.2);
+        item.spinY = (Math.random() > 0.5 ? 1 : -1) * (2.6 + Math.random() * 2.8);
+        item.maxLife = 1.25 + Math.random() * 0.45;
+        item.life = item.maxLife;
+        item.baseScale = 0.85 + Math.random() * 0.35;
+        item.group.scale.setScalar(item.baseScale);
+        item.group.visible = true;
+        const sparklePalette = [0xfbbf24, 0xff2e55, 0x22c55e, 0xf8fafc];
+        const sparkleHex = sparklePalette[this.festiveCursor % sparklePalette.length];
+        this.spawnBurst(pos, 2, sparkleHex, 3.8, 0.38, 0.65);
     }
     spawnBurst(origin, count, colorHex, speed, life, scale = 1) {
         let spawned = 0;
@@ -333,6 +449,27 @@ export class RaceEffectsManager {
                 skid.mesh.visible = false;
             }
         }
+        for (const fp of this.festivePool) {
+            if (!fp.group.visible)
+                continue;
+            fp.life -= dt;
+            if (fp.life <= 0) {
+                fp.group.visible = false;
+                continue;
+            }
+            fp.vel.y -= 9.5 * dt;
+            fp.group.position.addScaledVector(fp.vel, dt);
+            if (fp.group.position.y < 0.05) {
+                fp.group.position.y = 0.05;
+                fp.vel.y = Math.abs(fp.vel.y) * 0.28;
+                fp.vel.x *= 0.82;
+                fp.vel.z *= 0.82;
+            }
+            fp.group.rotation.y += fp.spinY * dt;
+            const t = fp.life / fp.maxLife;
+            const scaleFactor = t < 0.25 ? t / 0.25 : 1;
+            fp.group.scale.setScalar(fp.baseScale * scaleFactor);
+        }
         for (let i = this.empRings.length - 1; i >= 0; i--) {
             const ring = this.empRings[i];
             ring.life -= dt;
@@ -382,5 +519,8 @@ export class RaceEffectsManager {
         this.ionRingGeo.dispose();
         this.ionBeamMat.dispose();
         this.ionRingMat.dispose();
+        this.festivePool.forEach((fp) => this.scene.remove(fp.group));
+        this.festiveGeos.forEach((g) => g.dispose());
+        this.festiveMats.forEach((m) => m.dispose());
     }
 }
