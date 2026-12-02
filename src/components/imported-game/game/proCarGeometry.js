@@ -195,8 +195,9 @@ export function createLoftedShellGeometry(stations, radialStepsPerSide = 8) {
             const b = rowA + pNext;
             const c = rowB + pNext;
             const d = rowB + p;
-            indices.push(a, d, c);
-            indices.push(a, c, b);
+            // Outward-facing CCW winding
+            indices.push(a, c, d);
+            indices.push(a, b, c);
         }
     }
 
@@ -209,7 +210,7 @@ export function createLoftedShellGeometry(stations, radialStepsPerSide = 8) {
     uvs.push(0.5, 0);
     for (let p = 0; p < ringPts; p++) {
         const pNext = (p + 1) % ringPts;
-        indices.push(frontCenterIdx, p, pNext);
+        indices.push(frontCenterIdx, pNext, p);
     }
 
     // Rear tail cap
@@ -222,7 +223,7 @@ export function createLoftedShellGeometry(stations, radialStepsPerSide = 8) {
     uvs.push(0.5, 1);
     for (let p = 0; p < ringPts; p++) {
         const pNext = (p + 1) % ringPts;
-        indices.push(rearCenterIdx, lastRow + pNext, lastRow + p);
+        indices.push(rearCenterIdx, lastRow + p, lastRow + pNext);
     }
 
     const geo = new THREE.BufferGeometry();
@@ -290,8 +291,8 @@ export function createGreenhouseGeometry(stations) {
         const rowB = (i + 1) * stride;
         for (let p = 0; p < ringPts; p++) {
             const pNext = (p + 1) % ringPts;
-            indices.push(rowA + p, rowB + p, rowB + pNext);
-            indices.push(rowA + p, rowB + pNext, rowA + pNext);
+            indices.push(rowA + p, rowB + pNext, rowB + p);
+            indices.push(rowA + p, rowA + pNext, rowB + pNext);
         }
     }
 
@@ -302,7 +303,7 @@ export function createGreenhouseGeometry(stations) {
     positions.push(0, fcy / ringPts, zVals[0]);
     uvs.push(0.5, 0);
     for (let p = 0; p < ringPts; p++) {
-        indices.push(fcIdx, p, (p + 1) % ringPts);
+        indices.push(fcIdx, (p + 1) % ringPts, p);
     }
 
     const lastRow = interpSamples * stride;
@@ -312,7 +313,7 @@ export function createGreenhouseGeometry(stations) {
     positions.push(0, rcy / ringPts, zVals[zVals.length - 1]);
     uvs.push(0.5, 1);
     for (let p = 0; p < ringPts; p++) {
-        indices.push(rcIdx, lastRow + ((p + 1) % ringPts), lastRow + p);
+        indices.push(rcIdx, lastRow + p, lastRow + ((p + 1) % ringPts));
     }
 
     const geo = new THREE.BufferGeometry();
@@ -776,19 +777,35 @@ export function buildProCarBody({
     cabinMesh.receiveShadow = true;
     group.add(cabinMesh);
 
-    // 3. Body-colored roof panel cap sitting cleanly over the glass greenhouse (except F1/open cockpit)
+    // 3. Sculpted flush roof panel cap following the greenhouse curvature (except F1/open cockpit)
     if (!bp.isOpenWheel) {
         const st1 = bp.cabinStations[1];
         const st2 = bp.cabinStations[2];
-        const roofLen = Math.max(0.5, st2.z - st1.z);
-        const roofMidZ = (st1.z + st2.z) * 0.5;
-        const roofW = (st1.wRoof + st2.wRoof) * 0.96;
-        const roofY = Math.max(st1.yRoof, st2.yRoof) + 0.015;
-        const roofGeo = trackGeo(new THREE.BoxGeometry(roofW, 0.055, roofLen * 0.92));
+        const roofStations = [
+            { z: st1.z + 0.06, wBase: st1.wRoof * 0.92, wRoof: st1.wRoof * 0.84, yBase: st1.yRoof - 0.02, yRoof: st1.yRoof + 0.02, crown: st1.crown ?? 0.04 },
+            { z: (st1.z + st2.z) * 0.5, wBase: (st1.wRoof + st2.wRoof) * 0.48, wRoof: (st1.wRoof + st2.wRoof) * 0.44, yBase: (st1.yRoof + st2.yRoof) * 0.5 - 0.01, yRoof: (st1.yRoof + st2.yRoof) * 0.5 + 0.03, crown: 0.05 },
+            { z: st2.z - 0.04, wBase: st2.wRoof * 0.92, wRoof: st2.wRoof * 0.84, yBase: st2.yRoof - 0.02, yRoof: st2.yRoof + 0.02, crown: st2.crown ?? 0.04 },
+        ];
+        const roofGeo = trackGeo(createGreenhouseGeometry(roofStations));
         const roofMesh = new THREE.Mesh(roofGeo, bp.style === 'hypercar' || bp.style === 'vision' ? carbonMat : paintMat);
-        roofMesh.position.set(0, roofY, roofMidZ);
         roofMesh.castShadow = !isSoftwareGl;
+        roofMesh.receiveShadow = true;
         group.add(roofMesh);
+    }
+
+    // 3b. Sculpted Carbon Widebody Wheel Arch Overfenders (for non-open-wheel cars)
+    if (!bp.isOpenWheel) {
+        const archR = bp.wheelRadius + 0.085;
+        const archGeo = trackGeo(new THREE.TorusGeometry(archR, 0.055, 10, 20, Math.PI * 1.06));
+        archGeo.rotateY(Math.PI / 2);
+        for (const wk of ['fl', 'fr', 'rl', 'rr']) {
+            const [wx, wy, wz] = bp.wheelPositions[wk];
+            const side = wx < 0 ? -1 : 1;
+            const arch = new THREE.Mesh(archGeo, carbonMat);
+            arch.position.set(wx - side * 0.02, wy - 0.02, wz);
+            arch.rotation.x = -0.03;
+            group.add(arch);
+        }
     }
 
     // 4. Recessed dark inner wheel-well arches & underbody carbon floor pan
@@ -954,19 +971,28 @@ export function buildProCarBody({
         group.add(halo, haloPillar, helmet, visor);
     }
 
-    // 14. Sculpted Recessed Projector Headlight Pods with Glowing Rings
-    const hlZ = firstSt.z + 0.16;
-    const hlY = bp.isOpenWheel ? 0.44 : firstSt.yBelt * 0.82;
-    const hlX = bp.isOpenWheel ? 0.36 : firstSt.wBelt * 0.78;
-    const projGeo = trackGeo(new THREE.CylinderGeometry(0.075, 0.085, 0.08, 14));
+    // 14. Sculpted Flush LED Projector Headlight Housings + Swept DRL Blades
+    const hlSt = bp.bodyStations[1];
+    const hlZ = (firstSt.z + hlSt.z) * 0.5 - 0.02;
+    const hlY = bp.isOpenWheel ? 0.44 : (firstSt.yBelt + hlSt.yBelt) * 0.48;
+    const hlX = bp.isOpenWheel ? 0.28 : (firstSt.wBelt + hlSt.wBelt) * 0.38;
+    const hlHousingGeo = trackGeo(new THREE.BoxGeometry(0.38, 0.11, 0.22));
+    const hlBladeGeo = trackGeo(new THREE.BoxGeometry(0.34, 0.038, 0.06));
+    const projGeo = trackGeo(new THREE.CylinderGeometry(0.042, 0.048, 0.06, 12));
     projGeo.rotateX(Math.PI / 2);
-    const haloRingGeo = trackGeo(new THREE.TorusGeometry(0.085, 0.016, 8, 18));
     for (const side of [-1, 1]) {
-        const proj = new THREE.Mesh(projGeo, drlMat);
-        proj.position.set(side * hlX, hlY, hlZ);
-        const ring = new THREE.Mesh(haloRingGeo, drlMat);
-        ring.position.set(side * hlX, hlY, hlZ - 0.03);
-        group.add(proj, ring);
+        const pod = new THREE.Group();
+        pod.position.set(side * hlX, hlY, hlZ);
+        pod.rotation.y = side * -0.22;
+        const housing = new THREE.Mesh(hlHousingGeo, darkInteriorMat);
+        const blade = new THREE.Mesh(hlBladeGeo, drlMat);
+        blade.position.set(0, -0.025, -0.095);
+        const proj1 = new THREE.Mesh(projGeo, drlMat);
+        proj1.position.set(-0.07, 0.015, -0.09);
+        const proj2 = new THREE.Mesh(projGeo, drlMat);
+        proj2.position.set(0.07, 0.015, -0.09);
+        pod.add(housing, blade, proj1, proj2);
+        group.add(pod);
     }
 
     bodyGroup.add(group);
