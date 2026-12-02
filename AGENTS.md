@@ -28,3 +28,11 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Imported game architecture
+- Preserve imported physics and gameplay modules as JavaScript with unchecked legacy JSX; keep new routes and integrations typed to avoid changing the original game engine during migration.
+- Mount the imported WebGL experience lazily inside ClientOnly so browser-only rendering and local guest saves never run during SSR.
+- Use Lovable Cloud for authenticated driver profiles and rankings; retain the existing external Socket.IO service because its persistent race loop cannot run in a stateless Worker.
+- Keep legacy guest saves local for offline play, but sync signed-in profiles through Cloud access policies.
+- Never authorize administrators from a callsign or browser bypass; private roles are authoritative, and the external server's authorization must be verified separately.
+- Keep limited-edition claims closed until existing event and claim exports are imported to avoid resetting the shared supply.

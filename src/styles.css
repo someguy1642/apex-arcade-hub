@@ -8,6 +8,7 @@
 @import "tailwindcss" source(none);
 @source "../src";
 @import "tw-animate-css";
+@import "./styles/apex.css";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -73,15 +74,15 @@
 }
 
 :root {
-  --radius: 0.625rem;
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.129 0.042 264.695);
+  --radius: 0.5rem;
+  --background: oklch(0.15 0.012 265);
+  --foreground: oklch(0.97 0.005 265);
   --card: oklch(1 0 0);
   --card-foreground: oklch(0.129 0.042 264.695);
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.129 0.042 264.695);
-  --primary: oklch(0.208 0.042 265.755);
-  --primary-foreground: oklch(0.984 0.003 247.858);
+  --primary: oklch(0.65 0.23 32);
+  --primary-foreground: oklch(0.99 0 0);
   --secondary: oklch(0.968 0.007 247.896);
   --secondary-foreground: oklch(0.208 0.042 265.755);
   --muted: oklch(0.968 0.007 247.896);
@@ -154,3 +155,6 @@
     color: var(--color-foreground);
   }
 }
+
+.apex-game-root { width: 100%; height: 100dvh; overflow: hidden; }
+.apex-loading { display: grid; place-items: center; min-height: 100dvh; font-family: var(--font-display); }

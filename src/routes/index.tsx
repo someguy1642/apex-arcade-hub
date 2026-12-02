@@ -1,23 +1,19 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { ClientOnly, createFileRoute } from "@tanstack/react-router";
+import { lazy, Suspense } from "react";
 
-// The home route ships no og:image, so serve-time hosting can inject the
-// project's social preview (explicit og:image or latest screenshot).
+const ImportedGame = lazy(() => import("@/components/imported-game/Game.jsx"));
 export const Route = createFileRoute("/")({
+  head: () => ({ meta: [
+    { title: "Apex Overdrive — North Pole Winter Grand Prix" },
+    { name: "description", content: "Race through 3D arcade tracks, customize your garage, and compete in Apex Overdrive." },
+    { property: "og:title", content: "Apex Overdrive — North Pole Winter Grand Prix" },
+    { property: "og:description", content: "3D arcade combat racing, custom cars, winter tracks, and multiplayer competition." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary_large_image" },
+  ] }),
   component: Index,
 });
-
-// IMPORTANT: Replace this placeholder. See ./README.md for routing conventions.
 function Index() {
-  return (
-    <div
-      className="flex min-h-screen items-center justify-center"
-      style={{ backgroundColor: "#fcfbf8" }}
-    >
-      <img
-        data-lovable-blank-page-placeholder="REMOVE_THIS"
-        src="https://cdn.gpteng.co/blank-app-v1.svg"
-        alt="Your app will live here!"
-      />
-    </div>
-  );
+  const loading = <div className="apex-loading">Loading Apex Overdrive…</div>;
+  return <div className="apex-game-root"><ClientOnly fallback={loading}><Suspense fallback={loading}><ImportedGame /></Suspense></ClientOnly></div>;
 }
