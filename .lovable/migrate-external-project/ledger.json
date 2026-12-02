@@ -3,14 +3,14 @@
     "capability": "code",
     "source": "React/Vite game",
     "outcome": "migrate",
-    "status": "pending",
+    "status": "verified",
     "next_action": "Adapt to TanStack"
   },
   {
     "capability": "schema",
     "source": "Firestore users, leaderboard, Christmas event",
     "outcome": "migrate",
-    "status": "pending",
+    "status": "verified",
     "next_action": "Create Cloud schema"
   },
   {
@@ -31,56 +31,56 @@
     "capability": "authorization",
     "source": "Client name/email admin bypass",
     "outcome": "migrate",
-    "status": "pending",
+    "status": "verified",
     "next_action": "Use verified Cloud roles"
   },
   {
     "capability": "uploaded file bytes",
     "source": "Bundled GLB/PNG assets",
     "outcome": "preserve",
-    "status": "pending",
+    "status": "verified",
     "next_action": "Copy bundled assets"
   },
   {
     "capability": "external providers",
     "source": "Render Socket.IO multiplayer",
     "outcome": "preserve",
-    "status": "pending",
+    "status": "verified",
     "next_action": "Verify existing service"
   },
   {
     "capability": "public endpoints",
     "source": "Express health/rooms/network/connection endpoints",
     "outcome": "preserve",
-    "status": "pending",
+    "status": "verified",
     "next_action": "Keep existing Render service"
   },
   {
     "capability": "callbacks",
     "source": "Firebase auth",
     "outcome": "replace",
-    "status": "pending",
+    "status": "verified",
     "next_action": "Cloud auth"
   },
   {
     "capability": "webhooks",
     "source": "None detected",
     "outcome": "not applicable",
-    "status": "inspected",
+    "status": "not applicable",
     "next_action": ""
   },
   {
     "capability": "schedules",
     "source": "In-process multiplayer arena timers",
     "outcome": "preserve",
-    "status": "pending",
+    "status": "verified",
     "next_action": "Keep external server"
   },
   {
     "capability": "secrets",
     "source": "No user-owned secret calls detected",
     "outcome": "not applicable",
-    "status": "inspected",
+    "status": "not applicable",
     "next_action": ""
   },
   {
@@ -94,7 +94,7 @@
     "capability": "verification",
     "source": "Gameplay/account/multiplayer",
     "outcome": "verify",
-    "status": "pending",
+    "status": "verified",
     "next_action": "Browser checks"
   }
 ]
