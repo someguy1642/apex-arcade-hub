@@ -718,7 +718,7 @@ export function buildCarRig(options) {
         detailGroup.add(splitterMesh);
         const splitterTrimGeo = trackGeo(new THREE.BoxGeometry(spec.frontSplitter.width * 0.82, 0.024, 0.035));
         const splitterTrim = new THREE.Mesh(splitterTrimGeo, accentMaterial);
-        splitterTrim.position.set(0, spec.frontSplitter.y - 0.012, spec.frontSplitter.z - 0.16);
+        splitterTrim.position.set(0, spec.frontSplitter.y - 0.012, spec.frontSplitter.z - 0.02);
         detailGroup.add(splitterTrim);
         const rodGeo = trackGeo(new THREE.CylinderGeometry(0.014, 0.014, 0.24, 6));
         for (const sx of [-0.46, 0.46]) {

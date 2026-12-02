@@ -114,11 +114,10 @@ export function getDrilledRotorTexture() {
 /**
  * Builds a smooth, watertight, multi-station lofted car lower body shell.
  * Nose is at -Z, tail is at +Z, Y is up.
- * Each station: { z, wBot, wBelt, yBot, yBelt, yTop, archFlare }
+ * Automatically recesses the lower body inward around wheel wells so spinning
+ * forged wheels, brake rotors, and calipers are 100% unobstructed.
  */
-export function createLoftedShellGeometry(stations, radialStepsPerSide = 8) {
-    // Sample each station into a closed loop of 2D (x, y) cross-section points
-    // Going clockwise around the section when viewed from +Z -> -Z so triangles face outward.
+export function createLoftedShellGeometry(stations, wheelWells = null) {
     const ringCount = stations.length;
     const buildRing = (st) => {
         const pts = [];
@@ -145,7 +144,6 @@ export function createLoftedShellGeometry(stations, radialStepsPerSide = 8) {
             [deckW * 0.45, yTop - pinch],
             [0, yTop],
         ];
-        // Smoothly mirror for full closed cross section (16 points per ring)
         for (let i = 0; i < rightHalf.length; i++) {
             pts.push(rightHalf[i]);
         }
@@ -155,11 +153,10 @@ export function createLoftedShellGeometry(stations, radialStepsPerSide = 8) {
         return pts;
     };
 
-    // Subdivide longitudinally with Catmull-Rom interpolation for silky-smooth curves
     const rawRings = stations.map(buildRing);
     const ringPts = rawRings[0].length;
     const zVals = stations.map((s) => s.z);
-    const interpSamples = Math.max(ringCount * 2 - 1, 26);
+    const interpSamples = Math.max(ringCount * 3, 34);
 
     const curves = [];
     for (let p = 0; p < ringPts; p++) {
@@ -180,7 +177,28 @@ export function createLoftedShellGeometry(stations, radialStepsPerSide = 8) {
         const t = i / interpSamples;
         for (let p = 0; p < ringPts; p++) {
             const v = curves[p].getPoint(t);
-            positions.push(v.x, v.y, v.z);
+            let vx = v.x;
+            let vy = v.y;
+            // Carve smooth circular wheel-well recesses so body never clips through tires or rims
+            if (wheelWells && Math.abs(vx) > 0.35) {
+                const signX = vx < 0 ? -1 : 1;
+                for (const well of wheelWells) {
+                    const dz = v.z - well.z;
+                    const dy = vy - well.y;
+                    const dist = Math.hypot(dz, dy);
+                    const clearR = well.r + 0.095;
+                    if (dist < clearR && vy < well.y + clearR * 0.92) {
+                        const blend = Math.cos((dist / clearR) * Math.PI * 0.5);
+                        const innerLimit = well.innerX;
+                        const absX = Math.abs(vx);
+                        if (absX > innerLimit) {
+                            const targetX = innerLimit + (absX - innerLimit) * (1 - Math.min(1, blend * 1.35));
+                            vx = signX * Math.max(innerLimit, targetX);
+                        }
+                    }
+                }
+            }
+            positions.push(vx, vy, v.z);
             uvs.push(p / ringPts, (v.z - zMin) / zSpan);
         }
     }
@@ -763,8 +781,26 @@ export function buildProCarBody({
     const bp = PRO_CAR_BLUEPRINTS[carModel] ?? PRO_CAR_BLUEPRINTS.viper;
     const group = new THREE.Group();
 
-    // 1. Sculpted multi-station lofted bodywork
-    const bodyGeo = trackGeo(createLoftedShellGeometry(bp.bodyStations));
+    // Compute wheel-well carve volumes from blueprint wheel positions (skip for open-wheel F1)
+    const wheelWells = bp.isOpenWheel
+        ? null
+        : [
+            {
+                z: bp.wheelPositions.fl[2],
+                y: bp.wheelPositions.fl[1],
+                r: bp.wheelRadius,
+                innerX: Math.abs(bp.wheelPositions.fl[0]) - bp.tireWidth * 0.62,
+            },
+            {
+                z: bp.wheelPositions.rl[2],
+                y: bp.wheelPositions.rl[1],
+                r: bp.wheelRadius,
+                innerX: Math.abs(bp.wheelPositions.rl[0]) - bp.tireWidth * 0.62,
+            },
+        ];
+
+    // 1. Sculpted multi-station lofted bodywork with carved wheel-well clearances
+    const bodyGeo = trackGeo(createLoftedShellGeometry(bp.bodyStations, wheelWells));
     const bodyMesh = new THREE.Mesh(bodyGeo, paintMat);
     bodyMesh.castShadow = !isSoftwareGl;
     bodyMesh.receiveShadow = true;
@@ -793,17 +829,17 @@ export function buildProCarBody({
         group.add(roofMesh);
     }
 
-    // 3b. Sculpted Carbon Widebody Wheel Arch Overfenders (for non-open-wheel cars)
+    // 3b. Tight-fitting Sculpted Carbon Wheel Arch Lips (hugging the upper tire fender crest)
     if (!bp.isOpenWheel) {
-        const archR = bp.wheelRadius + 0.085;
-        const archGeo = trackGeo(new THREE.TorusGeometry(archR, 0.055, 10, 20, Math.PI * 1.06));
+        const archR = bp.wheelRadius + 0.045;
+        const archGeo = trackGeo(new THREE.TorusGeometry(archR, 0.032, 8, 22, Math.PI * 0.88));
         archGeo.rotateY(Math.PI / 2);
+        archGeo.rotateX(0.19);
         for (const wk of ['fl', 'fr', 'rl', 'rr']) {
             const [wx, wy, wz] = bp.wheelPositions[wk];
             const side = wx < 0 ? -1 : 1;
             const arch = new THREE.Mesh(archGeo, carbonMat);
-            arch.position.set(wx - side * 0.02, wy - 0.02, wz);
-            arch.rotation.x = -0.03;
+            arch.position.set(wx + side * (bp.tireWidth * 0.34), wy - 0.04, wz);
             group.add(arch);
         }
     }
@@ -971,27 +1007,22 @@ export function buildProCarBody({
         group.add(halo, haloPillar, helmet, visor);
     }
 
-    // 14. Sculpted Flush LED Projector Headlight Housings + Swept DRL Blades
+    // 14. Sleek Flush-Mounted LED Projector Headlight Pods + Angled DRL Signatures
     const hlSt = bp.bodyStations[1];
-    const hlZ = (firstSt.z + hlSt.z) * 0.5 - 0.02;
-    const hlY = bp.isOpenWheel ? 0.44 : (firstSt.yBelt + hlSt.yBelt) * 0.48;
-    const hlX = bp.isOpenWheel ? 0.28 : (firstSt.wBelt + hlSt.wBelt) * 0.38;
-    const hlHousingGeo = trackGeo(new THREE.BoxGeometry(0.38, 0.11, 0.22));
-    const hlBladeGeo = trackGeo(new THREE.BoxGeometry(0.34, 0.038, 0.06));
-    const projGeo = trackGeo(new THREE.CylinderGeometry(0.042, 0.048, 0.06, 12));
-    projGeo.rotateX(Math.PI / 2);
+    const hlZ = (firstSt.z + hlSt.z) * 0.5 + 0.08;
+    const hlY = bp.isOpenWheel ? 0.44 : (firstSt.yBelt + hlSt.yBelt) * 0.50 + 0.02;
+    const hlX = bp.isOpenWheel ? 0.24 : (firstSt.wBelt + hlSt.wBelt) * 0.35;
+    const hlHousingGeo = trackGeo(new THREE.BoxGeometry(0.34, 0.065, 0.24));
+    const hlBladeGeo = trackGeo(new THREE.BoxGeometry(0.32, 0.026, 0.22));
     for (const side of [-1, 1]) {
         const pod = new THREE.Group();
         pod.position.set(side * hlX, hlY, hlZ);
-        pod.rotation.y = side * -0.22;
+        pod.rotation.y = side * -0.26;
+        pod.rotation.x = 0.24;
         const housing = new THREE.Mesh(hlHousingGeo, darkInteriorMat);
         const blade = new THREE.Mesh(hlBladeGeo, drlMat);
-        blade.position.set(0, -0.025, -0.095);
-        const proj1 = new THREE.Mesh(projGeo, drlMat);
-        proj1.position.set(-0.07, 0.015, -0.09);
-        const proj2 = new THREE.Mesh(projGeo, drlMat);
-        proj2.position.set(0.07, 0.015, -0.09);
-        pod.add(housing, blade, proj1, proj2);
+        blade.position.set(0, 0.022, -0.015);
+        pod.add(housing, blade);
         group.add(pod);
     }
 
