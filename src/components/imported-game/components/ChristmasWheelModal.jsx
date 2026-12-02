@@ -2,7 +2,8 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { X, Crown, Gift, Lock } from 'lucide-react';
 import { soundFX } from '../game/audio';
 import { claimChristmasSleighAtomic, fetchChristmasSleighSupply, } from '../game/accountSync';
-import { canAccessSleigh, getChristmasCountdown, isChristmasReleased, } from '../game/christmasEvent';
+import { WHEEL_REWARDS, canAccessSleigh, getChristmasCountdown, isChristmasReleased, pickChristmasWheelSegment, } from '../game/christmasEvent';
+import { isPaintUnlocked, unlockCasePaint } from '../game/storage';
 import { ChristmasCountdownBanner } from './ChristmasCountdownBanner';
 import { CHRISTMAS_WHEEL_SEGMENTS, ChristmasWheel3DStage, } from './ChristmasWheel3DStage';
 export const ChristmasWheelModal = ({ profile, authUserUid, userEmail = null, isAdmin = false, coins, infiniteTokens, onUpdateProfile, onOpenSignIn, onClose, }) => {
@@ -70,12 +71,21 @@ export const ChristmasWheelModal = ({ profile, authUserUid, userEmail = null, is
         const uid = authUidRef.current;
         const updateProf = onUpdateProfileRef.current;
         if (targetSegment === 0) {
-            if (!uid) {
+            const alreadyOwnsSleigh = latestProfileRef.current.unlockedCars.includes('sleigh');
+            if (alreadyOwnsSleigh) {
                 updateProf((prev) => ({
                     ...prev,
-                    coins: prev.coins + 1000,
+                    coins: prev.coins + WHEEL_REWARDS.sleighDuplicateCoins,
                 }));
-                setResultNotice('Holiday Sleigh landed! Sign in to claim your permanent #/359 serialized copy (+1,000 CR awarded instead for guest).');
+                setResultNotice(`Sleigh already owned! Duplicate payout: +${WHEEL_REWARDS.sleighDuplicateCoins} CR.`);
+                soundFX.playCaseWin('epic');
+            }
+            else if (!uid) {
+                updateProf((prev) => ({
+                    ...prev,
+                    coins: prev.coins + WHEEL_REWARDS.sleighFallbackCoins,
+                }));
+                setResultNotice(`Holiday Sleigh landed! Sign in to claim your permanent #/359 serialized copy (+${WHEEL_REWARDS.sleighFallbackCoins} CR awarded instead for guest).`);
                 soundFX.playChristmasJackpot();
             }
             else {
@@ -88,56 +98,91 @@ export const ChristmasWheelModal = ({ profile, authUserUid, userEmail = null, is
                 else if (claimRes.reason === 'sold_out') {
                     updateProf((prev) => ({
                         ...prev,
-                        coins: prev.coins + 1000,
+                        coins: prev.coins + WHEEL_REWARDS.sleighFallbackCoins,
                     }));
-                    setResultNotice('All 359 Sleigh copies are claimed! Consolation prize: +1,000 CR awarded.');
+                    setResultNotice(`All 359 Sleigh copies are claimed! Consolation prize: +${WHEEL_REWARDS.sleighFallbackCoins} CR awarded.`);
                     soundFX.playCaseWin('epic');
                 }
                 else {
-                    setResultNotice('Sleigh claim verified. Enjoy your vehicle!');
+                    updateProf((prev) => ({
+                        ...prev,
+                        coins: prev.coins + WHEEL_REWARDS.sleighDuplicateCoins,
+                    }));
+                    setResultNotice(`Sleigh already claimed! Duplicate bonus: +${WHEEL_REWARDS.sleighDuplicateCoins} CR.`);
                     soundFX.playChristmasJackpot();
                 }
             }
         }
         else if (targetSegment === 1) {
-            updateProf((prev) => ({ ...prev, coins: prev.coins + 750 }));
-            setResultNotice('Won +750 CR Festive Jackpot!');
+            updateProf((prev) => ({ ...prev, coins: prev.coins + WHEEL_REWARDS.jackpotCoins }));
+            setResultNotice(`Won +${WHEEL_REWARDS.jackpotCoins} CR Festive Jackpot!`);
             soundFX.playCaseWin('legendary');
         }
         else if (targetSegment === 2) {
-            updateProf((prev) => ({ ...prev, paintColor: '#ef4444' }));
-            setResultNotice('Won Candy Cane Flare (#ef4444) Paint Coat!');
+            const owned = isPaintUnlocked(latestProfileRef.current, '#ef4444');
+            if (owned) {
+                updateProf((prev) => ({ ...prev, coins: prev.coins + WHEEL_REWARDS.paintDuplicateCoins }));
+                setResultNotice(`Candy Cane Flare already owned! Duplicate payout: +${WHEEL_REWARDS.paintDuplicateCoins} CR.`);
+            }
+            else {
+                unlockCasePaint('#ef4444', 'Candy Cane Flare');
+                updateProf((prev) => ({
+                    ...prev,
+                    paintColor: '#ef4444',
+                    unlockedPaints: Array.from(new Set([...(prev.unlockedPaints ?? ['#ff2e55']), '#ef4444'])),
+                }));
+                setResultNotice('Won Candy Cane Flare (#ef4444) Paint Coat!');
+            }
             soundFX.playCaseWin('epic');
         }
         else if (targetSegment === 3) {
-            updateProf((prev) => ({ ...prev, coins: prev.coins + 350 }));
-            setResultNotice('Won +350 CR Holiday Purse!');
+            updateProf((prev) => ({ ...prev, coins: prev.coins + WHEEL_REWARDS.purseCoins }));
+            setResultNotice(`Won +${WHEEL_REWARDS.purseCoins} CR Holiday Purse!`);
             soundFX.playCaseWin('rare');
         }
         else if (targetSegment === 4) {
-            updateProf((prev) => ({ ...prev, paintColor: '#2dd4bf' }));
-            setResultNotice('Won Frostbite Mint (#2dd4bf) Paint Coat!');
+            const owned = isPaintUnlocked(latestProfileRef.current, '#2dd4bf');
+            if (owned) {
+                updateProf((prev) => ({ ...prev, coins: prev.coins + WHEEL_REWARDS.paintDuplicateCoins }));
+                setResultNotice(`Frostbite Mint already owned! Duplicate payout: +${WHEEL_REWARDS.paintDuplicateCoins} CR.`);
+            }
+            else {
+                unlockCasePaint('#2dd4bf', 'Frostbite Mint');
+                updateProf((prev) => ({
+                    ...prev,
+                    paintColor: '#2dd4bf',
+                    unlockedPaints: Array.from(new Set([...(prev.unlockedPaints ?? ['#ff2e55']), '#2dd4bf'])),
+                }));
+                setResultNotice('Won Frostbite Mint (#2dd4bf) Paint Coat!');
+            }
             soundFX.playCaseWin('epic');
         }
         else if (targetSegment === 5) {
-            updateProf((prev) => ({ ...prev, coins: prev.coins + 200 }));
-            setResultNotice('Won +200 CR Pit Stipend.');
+            updateProf((prev) => ({ ...prev, coins: prev.coins + WHEEL_REWARDS.stipendCoins }));
+            setResultNotice(`Won +${WHEEL_REWARDS.stipendCoins} CR Pit Stipend.`);
             soundFX.playCaseWin('rare');
         }
         else if (targetSegment === 6) {
-            updateProf((prev) => ({
-                ...prev,
-                customization: {
-                    ...(prev.customization ?? { livery: 'none', rimFinish: 'titanium', underglowColor: '#00f0ff' }),
-                    underglowColor: '#fbbf24',
-                },
-            }));
-            setResultNotice('Won Noel Gold (#fbbf24) Underglow Kit!');
+            const owned = latestProfileRef.current.customization?.underglowColor?.toLowerCase() === '#fbbf24';
+            if (owned) {
+                updateProf((prev) => ({ ...prev, coins: prev.coins + WHEEL_REWARDS.underglowDuplicateCoins }));
+                setResultNotice(`Noel Gold Underglow already equipped! Duplicate payout: +${WHEEL_REWARDS.underglowDuplicateCoins} CR.`);
+            }
+            else {
+                updateProf((prev) => ({
+                    ...prev,
+                    customization: {
+                        ...(prev.customization ?? { livery: 'none', rimFinish: 'titanium', underglowColor: '#00f0ff' }),
+                        underglowColor: '#fbbf24',
+                    },
+                }));
+                setResultNotice('Won Noel Gold (#fbbf24) Underglow Kit!');
+            }
             soundFX.playCaseWin('rare');
         }
         else {
-            updateProf((prev) => ({ ...prev, coins: prev.coins + 100 }));
-            setResultNotice('Won +100 CR Holiday Cash.');
+            updateProf((prev) => ({ ...prev, coins: prev.coins + WHEEL_REWARDS.cashCoins }));
+            setResultNotice(`Won +${WHEEL_REWARDS.cashCoins} CR Holiday Cash.`);
             soundFX.playCaseWin('common');
         }
         void loadSupply();
@@ -177,30 +222,8 @@ export const ChristmasWheelModal = ({ profile, authUserUid, userEmail = null, is
                 coins: Math.max(0, prev.coins - spinCost),
             }));
         }
-        // 8 segments: Sleigh (rare), +750 CR, Candy Cane Paint, +350 CR, Mint Paint, +200 CR, Gold Underglow, +100 CR
-        const rand = Math.random();
-        let targetSegment = 7;
-        if (supply.remaining > 0 && rand < 0.12) {
-            targetSegment = 0;
-        }
-        else if (rand < 0.32) {
-            targetSegment = 1;
-        }
-        else if (rand < 0.50) {
-            targetSegment = 2;
-        }
-        else if (rand < 0.68) {
-            targetSegment = 3;
-        }
-        else if (rand < 0.82) {
-            targetSegment = 4;
-        }
-        else if (rand < 0.92) {
-            targetSegment = 5;
-        }
-        else {
-            targetSegment = 6;
-        }
+        // 8 segments: Sleigh (0.01% ultra-rare), +300 CR, Candy Cane Paint, +150 CR, Mint Paint, +90 CR, Gold Underglow, +45 CR
+        const targetSegment = pickChristmasWheelSegment(Math.random(), supply.remaining);
         spinIdCounterRef.current += 1;
         const nextSpinId = spinIdCounterRef.current;
         pendingSpinRef.current = { spinId: nextSpinId, targetSegment };
@@ -236,7 +259,7 @@ export const ChristmasWheelModal = ({ profile, authUserUid, userEmail = null, is
           <div>
             <div className="font-display font-bold text-amber-200">Crimson Noel Sleigh</div>
             <div className="text-[10px] text-amber-100/80">
-              {supply.remaining} / {supply.totalCopies} Copies Left
+              {supply.remaining} / {supply.totalCopies} Copies Left · 0.01% Drop Rate
             </div>
           </div>
           {profile.sleighSerial ? (<span className="rounded bg-amber-400/20 border border-amber-400/50 px-2.5 py-1 text-[11px] font-mono font-extrabold text-amber-300">
