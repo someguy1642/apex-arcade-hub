@@ -12,7 +12,7 @@ export const CAR_MODELS = [
         id: 'interceptor',
         name: 'Apex Interceptor',
         tagline: 'Pursuit-spec interceptor with reinforced front ram bar and high-speed aero.',
-        cost: 850,
+        cost: 1450,
         baseSpeedBonus: 3.5,
         baseHandlingBonus: 0.02,
         baseArmorBonus: -0.05,
@@ -21,7 +21,7 @@ export const CAR_MODELS = [
         id: 'titan',
         name: 'Titan Striker',
         tagline: 'Armored heavy utility bruiser built for contact and durability.',
-        cost: 1200,
+        cost: 2050,
         baseSpeedBonus: 1.5,
         baseHandlingBonus: -0.02,
         baseArmorBonus: 0.2,
@@ -30,7 +30,7 @@ export const CAR_MODELS = [
         id: 'kurogane',
         name: 'Kurogane GT-R',
         tagline: 'Widebody mountain touge coupe sculpted for deep drift chaining.',
-        cost: 1400,
+        cost: 2400,
         baseSpeedBonus: 3.8,
         baseHandlingBonus: 0.11,
         baseArmorBonus: 0.05,
@@ -39,7 +39,7 @@ export const CAR_MODELS = [
         id: 'phantom',
         name: 'Phantom LMP',
         tagline: 'Wide-arch GT sportback tuned for razor-sharp apex grip.',
-        cost: 1650,
+        cost: 2850,
         baseSpeedBonus: 4.5,
         baseHandlingBonus: 0.08,
         baseArmorBonus: 0.05,
@@ -48,7 +48,7 @@ export const CAR_MODELS = [
         id: 'blockster',
         name: 'Blockster Voxel',
         tagline: 'Voxel-forged arcade buggy with heavy roll-cage armor and punchy launch.',
-        cost: 1850,
+        cost: 3200,
         baseSpeedBonus: 4.4,
         baseHandlingBonus: 0.07,
         baseArmorBonus: 0.18,
@@ -57,7 +57,7 @@ export const CAR_MODELS = [
         id: 'volt',
         name: 'Volt Hyperion',
         tagline: 'Futuristic streamlined hypercar built for sustained top-end velocity.',
-        cost: 2100,
+        cost: 3700,
         baseSpeedBonus: 5.5,
         baseHandlingBonus: 0.1,
         baseArmorBonus: 0.0,
@@ -66,7 +66,7 @@ export const CAR_MODELS = [
         id: 'valkyrie',
         name: 'Apex Valkyrie',
         tagline: 'Open-wheel formula racer engineered for peak downforce and precision.',
-        cost: 2600,
+        cost: 4600,
         baseSpeedBonus: 6.8,
         baseHandlingBonus: 0.12,
         baseArmorBonus: 0.1,
@@ -75,7 +75,7 @@ export const CAR_MODELS = [
         id: 'nebula',
         name: 'Nebula Ion LM',
         tagline: 'Closed-canopy cosmic prototype with twin plasma exhausts and peak aero.',
-        cost: 3100,
+        cost: 5500,
         baseSpeedBonus: 7.4,
         baseHandlingBonus: 0.13,
         baseArmorBonus: 0.12,
@@ -83,7 +83,7 @@ export const CAR_MODELS = [
     {
         id: 'sleigh',
         name: 'Crimson Noel Sleigh',
-        tagline: 'Limited 359-copy Holiday Wheel Grand Prize with gilded runners & aurora jet boost.',
+        tagline: 'Ultra-rare 0.01% Holiday Wheel Grand Prize (359 copies) with quad turbo rockets & gilded runners.',
         cost: 0,
         wheelOnly: true,
         limitedTotal: 359,
@@ -93,12 +93,16 @@ export const CAR_MODELS = [
     },
 ];
 export const PAINT_OPTIONS = [
-    { id: 'crimson', name: 'Crimson Flare', hex: '#ff2e55', accentHex: '#00e5ff' },
-    { id: 'cyan', name: 'Cyber Cyan', hex: '#00d2ff', accentHex: '#ffb800' },
-    { id: 'solar', name: 'Solar Amber', hex: '#ff8a00', accentHex: '#ffffff' },
-    { id: 'violet', name: 'Plasma Violet', hex: '#9333ea', accentHex: '#22d3ee' },
-    { id: 'emerald', name: 'Volt Emerald', hex: '#10b981', accentHex: '#facc15' },
-    { id: 'obsidian', name: 'Stealth Carbon', hex: '#262b38', accentHex: '#ff3b5c' },
+    { id: 'crimson', name: 'Crimson Flare', hex: '#ff2e55', accentHex: '#00e5ff', cost: 0 },
+    { id: 'cyan', name: 'Cyber Cyan', hex: '#00d2ff', accentHex: '#ffb800', cost: 450 },
+    { id: 'solar', name: 'Solar Amber', hex: '#ff8a00', accentHex: '#ffffff', cost: 550 },
+    { id: 'violet', name: 'Plasma Violet', hex: '#9333ea', accentHex: '#22d3ee', cost: 650 },
+    { id: 'emerald', name: 'Volt Emerald', hex: '#10b981', accentHex: '#facc15', cost: 750 },
+    { id: 'obsidian', name: 'Stealth Carbon', hex: '#262b38', accentHex: '#ff3b5c', cost: 900 },
+];
+export const TIRE_TRAIL_OPTIONS = [
+    { id: 'none', name: 'Standard Tires', description: 'Classic asphalt tire marks.' },
+    { id: 'festive_holiday', name: 'Holiday Express Trail', description: 'Drops wrapped presents, mini Christmas trees & ornaments while driving (Advent Day 24).' },
 ];
 export const DEFAULT_TUNING = {
     gearRatio: 0,
@@ -135,32 +139,32 @@ export const UPGRADE_META = {
         label: 'Engine',
         statLabel: 'Top Speed',
         description: 'Increases maximum velocity on straights.',
-        baseCost: 180,
+        baseCost: 320,
     },
     turbo: {
         label: 'Turbo',
         statLabel: 'Accel & Boost',
         description: 'Improves launch acceleration and Nitro duration.',
-        baseCost: 160,
+        baseCost: 290,
     },
     handling: {
         label: 'Handling',
         statLabel: 'Grip & Drift',
         description: 'Tightens turn radius and charges drift boosts faster.',
-        baseCost: 150,
+        baseCost: 270,
     },
     armor: {
         label: 'Armor',
         statLabel: 'Shield & Stun',
         description: 'Extends Energy Shield duration and cuts spin-out stun.',
-        baseCost: 140,
+        baseCost: 250,
     },
 };
 export function getUpgradeCost(key, currentLevel) {
     if (currentLevel >= 5)
         return 0;
     const base = UPGRADE_META[key].baseCost;
-    return Math.round(base * Math.pow(1.55, currentLevel - 1));
+    return Math.round(base * Math.pow(1.7, currentLevel - 1));
 }
 function clampTune(v) {
     if (typeof v !== 'number' || Number.isNaN(v))
@@ -187,4 +191,10 @@ export function computeCarStats(carModel, upgrades, tuning) {
         stunDuration: Math.max(0.65, 1.65 - spec.baseArmorBonus * 0.8 - arm * 0.22),
     };
 }
-export const PODIUM_REWARDS = [500, 320, 200, 140, 100, 75, 50];
+export const CREDIT_EARN_MULTIPLIER = 0.75;
+export function applyCreditEarnRate(baseAmount) {
+    if (!Number.isFinite(baseAmount) || baseAmount <= 0)
+        return 0;
+    return Math.max(1, Math.round(baseAmount * CREDIT_EARN_MULTIPLIER));
+}
+export const PODIUM_REWARDS = [500, 320, 200, 140, 100, 75, 50].map((v) => applyCreditEarnRate(v));

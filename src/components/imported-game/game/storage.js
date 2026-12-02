@@ -1,5 +1,5 @@
 import { hasVerifiedAdminRole } from '../cloudAuth';
-import { CAR_MODELS, DEFAULT_CUSTOMIZATION, DEFAULT_TUNING, getUpgradeCost } from './catalog';
+import { CAR_MODELS, DEFAULT_CUSTOMIZATION, DEFAULT_TUNING, PAINT_OPTIONS, TIRE_TRAIL_OPTIONS, getUpgradeCost } from './catalog';
 import { DEFAULT_TRACK_MAP_ID, VALID_TRACK_MAP_IDS } from './maps';
 import { ensureTodayMissions } from './missions';
 import { syncLoginStreak } from './streak';
@@ -157,6 +157,10 @@ const DEFAULT_PROFILE = {
     carModel: 'viper',
     paintColor: '#ff2e55',
     unlockedCars: ['viper'],
+    unlockedPaints: ['#ff2e55'],
+    unlockedTrails: ['none'],
+    tireTrail: 'none',
+    adventOpenedDays: [],
     upgrades: {
         engine: 1,
         turbo: 1,
@@ -180,6 +184,10 @@ export function createFreshDefaultProfile(playerName = 'APEX-01') {
         ...DEFAULT_PROFILE,
         playerName: playerName.trim().slice(0, 14) || 'APEX-01',
         unlockedCars: [...DEFAULT_PROFILE.unlockedCars],
+        unlockedPaints: [...DEFAULT_PROFILE.unlockedPaints],
+        unlockedTrails: [...DEFAULT_PROFILE.unlockedTrails],
+        tireTrail: 'none',
+        adventOpenedDays: [],
         upgrades: { ...DEFAULT_PROFILE.upgrades },
         tuning: { ...DEFAULT_TUNING },
         customization: { ...DEFAULT_CUSTOMIZATION },
@@ -206,6 +214,43 @@ const VALID_CAR_MODELS = new Set([
     'nebula',
     'sleigh',
 ]);
+const VALID_TIRE_TRAILS = new Set(TIRE_TRAIL_OPTIONS.map((t) => t.id));
+function sanitizeHexList(raw, fallbackHex) {
+    const set = new Set(['#ff2e55']);
+    if (typeof fallbackHex === 'string' && /^#[0-9a-fA-F]{6}$/.test(fallbackHex.trim())) {
+        set.add(fallbackHex.trim().toLowerCase());
+    }
+    if (Array.isArray(raw)) {
+        for (const item of raw) {
+            if (typeof item === 'string' && /^#[0-9a-fA-F]{6}$/.test(item.trim())) {
+                set.add(item.trim().toLowerCase());
+            }
+        }
+    }
+    return Array.from(set);
+}
+function sanitizeAdventOpenedDays(raw) {
+    if (!Array.isArray(raw))
+        return [];
+    const set = new Set();
+    for (const d of raw) {
+        if (typeof d === 'number' && Number.isInteger(d) && d >= 1 && d <= 24) {
+            set.add(d);
+        }
+    }
+    return Array.from(set).sort((a, b) => a - b);
+}
+function sanitizeUnlockedTrails(raw) {
+    const set = new Set(['none']);
+    if (Array.isArray(raw)) {
+        for (const id of raw) {
+            if (typeof id === 'string' && VALID_TIRE_TRAILS.has(id)) {
+                set.add(id);
+            }
+        }
+    }
+    return Array.from(set);
+}
 export function loadProfile() {
     try {
         const raw = window.localStorage.getItem(getProfileStorageKey());
@@ -213,6 +258,10 @@ export function loadProfile() {
             const fresh = {
                 ...DEFAULT_PROFILE,
                 unlockedCars: [...DEFAULT_PROFILE.unlockedCars],
+                unlockedPaints: [...DEFAULT_PROFILE.unlockedPaints],
+                unlockedTrails: [...DEFAULT_PROFILE.unlockedTrails],
+                tireTrail: 'none',
+                adventOpenedDays: [],
                 upgrades: { ...DEFAULT_PROFILE.upgrades },
                 tuning: { ...DEFAULT_TUNING },
                 customization: { ...DEFAULT_CUSTOMIZATION },
@@ -243,13 +292,24 @@ export function loadProfile() {
         const lastFreeSpinDateKey = typeof parsed.lastFreeSpinDateKey === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(parsed.lastFreeSpinDateKey)
             ? parsed.lastFreeSpinDateKey
             : '';
+        const paintColor = typeof parsed.paintColor === 'string' ? parsed.paintColor : DEFAULT_PROFILE.paintColor;
+        const unlockedPaints = sanitizeHexList(parsed.unlockedPaints, paintColor);
+        const unlockedTrails = sanitizeUnlockedTrails(parsed.unlockedTrails);
+        const tireTrail = typeof parsed.tireTrail === 'string' && unlockedTrails.includes(parsed.tireTrail)
+            ? parsed.tireTrail
+            : 'none';
+        const adventOpenedDays = sanitizeAdventOpenedDays(parsed.adventOpenedDays);
         const result = {
             playerName,
             nameChosen: Boolean(parsed.nameChosen),
             coins: typeof parsed.coins === 'number' && parsed.coins >= 0 ? Math.floor(parsed.coins) : DEFAULT_PROFILE.coins,
             carModel,
-            paintColor: typeof parsed.paintColor === 'string' ? parsed.paintColor : DEFAULT_PROFILE.paintColor,
+            paintColor,
             unlockedCars: parsedUnlocked.length > 0 ? parsedUnlocked : ['viper'],
+            unlockedPaints,
+            unlockedTrails,
+            tireTrail,
+            adventOpenedDays,
             upgrades: {
                 engine: clampLevel(parsed.upgrades?.engine),
                 turbo: clampLevel(parsed.upgrades?.turbo),
@@ -279,6 +339,10 @@ export function loadProfile() {
         return {
             ...DEFAULT_PROFILE,
             unlockedCars: [...DEFAULT_PROFILE.unlockedCars],
+            unlockedPaints: [...DEFAULT_PROFILE.unlockedPaints],
+            unlockedTrails: [...DEFAULT_PROFILE.unlockedTrails],
+            tireTrail: 'none',
+            adventOpenedDays: [],
             upgrades: { ...DEFAULT_PROFILE.upgrades },
             tuning: { ...DEFAULT_TUNING },
             customization: { ...DEFAULT_CUSTOMIZATION },
@@ -343,6 +407,58 @@ export function purchaseOrSelectCar(profile, carId, allowEarlySleigh = false, us
         coins: infinite ? profile.coins : profile.coins - spec.cost,
         carModel: carId,
         unlockedCars: [...profile.unlockedCars, carId],
+    };
+    saveProfile(next);
+    return next;
+}
+export function isPaintUnlocked(profile, hex) {
+    const target = hex.trim().toLowerCase();
+    if (!target)
+        return false;
+    if (profile.paintColor?.toLowerCase() === target)
+        return true;
+    const list = Array.isArray(profile.unlockedPaints) ? profile.unlockedPaints : ['#ff2e55'];
+    if (list.some((h) => h.toLowerCase() === target))
+        return true;
+    const baseOpt = PAINT_OPTIONS.find((p) => p.hex.toLowerCase() === target);
+    if (baseOpt && (baseOpt.cost ?? 0) <= 0)
+        return true;
+    return hasUnlockedCasePaint(target);
+}
+export function purchaseOrSelectPaint(profile, hex, userEmail) {
+    const cleanHex = hex.trim();
+    if (!/^#[0-9a-fA-F]{6}$/.test(cleanHex))
+        return null;
+    const lower = cleanHex.toLowerCase();
+    if (isPaintUnlocked(profile, lower)) {
+        const unlockedPaints = sanitizeHexList(profile.unlockedPaints, lower);
+        const next = { ...profile, paintColor: cleanHex, unlockedPaints };
+        saveProfile(next);
+        return next;
+    }
+    const opt = PAINT_OPTIONS.find((p) => p.hex.toLowerCase() === lower);
+    const cost = opt ? (opt.cost ?? 0) : 0;
+    const infinite = hasInfiniteCoins(profile, userEmail);
+    if (!infinite && profile.coins < cost)
+        return null;
+    const unlockedPaints = sanitizeHexList([...(profile.unlockedPaints ?? []), lower], lower);
+    const next = {
+        ...profile,
+        coins: infinite ? profile.coins : profile.coins - cost,
+        paintColor: cleanHex,
+        unlockedPaints,
+    };
+    saveProfile(next);
+    return next;
+}
+export function selectTireTrail(profile, trailId) {
+    const unlocked = sanitizeUnlockedTrails(profile.unlockedTrails);
+    if (!unlocked.includes(trailId))
+        return null;
+    const next = {
+        ...profile,
+        unlockedTrails: unlocked,
+        tireTrail: trailId,
     };
     saveProfile(next);
     return next;
