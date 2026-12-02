@@ -1,9 +1,9 @@
 import React, { useMemo, useState } from 'react';
-import { ArrowLeft, ChevronDown, ChevronUp, Coins, Crown, Infinity as InfinityIcon, Play, Check, Lock, TreePine } from 'lucide-react';
+import { ArrowLeft, CalendarDays, ChevronDown, ChevronUp, Coins, Crown, Infinity as InfinityIcon, Play, Check, Lock, TreePine } from 'lucide-react';
 import { CAR_MODELS, PAINT_OPTIONS, TIRE_TRAIL_OPTIONS, UPGRADE_META, computeCarStats, getUpgradeCost } from '../game/catalog';
 import { hasInfiniteCoins, isPaintUnlocked, loadUnlockedCasePaints } from '../game/storage';
 import { canAccessSleigh, getChristmasCountdown, isChristmasReleased } from '../game/christmasEvent';
-export const GarageOverlay = ({ profile, isAdmin, userEmail = null, onOpenAdmin, onSelectPaint, onSelectTireTrail, onSelectOrUnlockCar, onUpgrade, onCameraPreset, onBack, onStartRace, }) => {
+export const GarageOverlay = ({ profile, isAdmin, userEmail = null, onOpenAdmin, onOpenAdventCalendar, onSelectPaint, onSelectTireTrail, onSelectOrUnlockCar, onUpgrade, onCameraPreset, onBack, onStartRace, }) => {
     const [tab, setTab] = useState('upgrades');
     const [collapsed, setCollapsed] = useState(false);
     const [activePreset, setActivePreset] = useState('hero');
@@ -73,6 +73,11 @@ export const GarageOverlay = ({ profile, isAdmin, userEmail = null, onOpenAdmin,
                 {profile.coins} CR
               </>)}
           </div>
+
+          {onOpenAdventCalendar && (<button type="button" onClick={onOpenAdventCalendar} className="rounded-md bg-emerald-500/25 border border-emerald-400/60 hover:bg-emerald-500/40 text-emerald-100 px-3 py-2 text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap" title="Open 24-Door Advent Calendar">
+              <CalendarDays className="w-3.5 h-3.5 text-emerald-300"/>
+              Advent 24
+            </button>)}
 
           <button type="button" onClick={onStartRace} className="rounded-md bg-[#dc2638] hover:bg-[#ef4444] text-white px-4 sm:px-5 py-2 text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition-colors shadow-[0_4px_16px_rgba(220,38,56,0.35)]">
             <Play className="w-3.5 h-3.5 fill-current"/>

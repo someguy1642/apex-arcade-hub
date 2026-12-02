@@ -1,5 +1,13 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import {
+    PRO_CAR_BLUEPRINTS,
+    buildProCarBody,
+    buildProWheelAssembly,
+    getCarPaintFlakeNormalTexture,
+    getDrilledRotorTexture,
+    getTireTreadTexture,
+} from './proCarGeometry';
 THREE.Cache.enabled = true;
 const COLORMAP_URL = './assets/models/cars/Textures/colormap.png';
 const SHIELD_TEXTURE_URL = './assets/shield-emblem.png';
@@ -33,7 +41,7 @@ const CAR_ASSET_SPECS = {
         rearDiffuser: { z: 2.28, y: 0.27, width: 2.08 },
         skirtRange: { x: 1.13, y: 0.28, zStart: -0.58, zEnd: 0.58 },
         roofAddon: 'sharkfin',
-        roofY: 1.95,
+        roofY: 1.36,
         flameColor: 0x38f9ff,
         accentHex: 0xff3b1f,
     },
@@ -66,7 +74,7 @@ const CAR_ASSET_SPECS = {
         rearDiffuser: { z: 2.54, y: 0.33, width: 2.16 },
         skirtRange: { x: 1.19, y: 0.34, zStart: -0.78, zEnd: 0.78 },
         roofAddon: 'policebar',
-        roofY: 2.16,
+        roofY: 1.58,
         flameColor: 0x38f9ff,
         accentHex: 0x22d3ee,
     },
@@ -99,7 +107,7 @@ const CAR_ASSET_SPECS = {
         rearDiffuser: { z: 2.4, y: 0.26, width: 2.12 },
         skirtRange: { x: 1.16, y: 0.28, zStart: -0.82, zEnd: 0.68 },
         roofAddon: 'rollbar',
-        roofY: 2.1,
+        roofY: 1.86,
         flameColor: 0xfacc15,
         accentHex: 0xfacc15,
     },
@@ -132,7 +140,7 @@ const CAR_ASSET_SPECS = {
         rearDiffuser: { z: 2.41, y: 0.26, width: 2.02 },
         skirtRange: { x: 1.07, y: 0.26, zStart: -0.78, zEnd: 0.78 },
         roofAddon: 'rallywing',
-        roofY: 1.85,
+        roofY: 1.56,
         flameColor: 0xff9f1c,
         accentHex: 0xff9f1c,
     },
@@ -162,7 +170,7 @@ const CAR_ASSET_SPECS = {
         rearDiffuser: { z: 2.32, y: 0.26, width: 1.98 },
         skirtRange: { x: 1.04, y: 0.3, zStart: -0.44, zEnd: 1.04 },
         roofAddon: 'gtwing',
-        roofY: 1.46,
+        roofY: 1.24,
         flameColor: 0x38f9ff,
         accentHex: 0x38bdf8,
     },
@@ -189,7 +197,7 @@ const CAR_ASSET_SPECS = {
         rearDiffuser: { z: 2.33, y: 0.21, width: 1.9 },
         skirtRange: { x: 1.04, y: 0.23, zStart: -0.54, zEnd: 0.98 },
         roofAddon: 'f1wing',
-        roofY: 1.34,
+        roofY: 1.14,
         flameColor: 0xff5a36,
         accentHex: 0xff3b1f,
     },
@@ -213,7 +221,7 @@ const CAR_ASSET_SPECS = {
         rearDiffuser: { z: 2.32, y: 0.26, width: 2.1 },
         skirtRange: { x: 1.15, y: 0.28, zStart: -0.6, zEnd: 0.6 },
         roofAddon: 'gtwing',
-        roofY: 1.9,
+        roofY: 1.42,
         flameColor: 0xef4444,
         accentHex: 0xd97706,
     },
@@ -237,7 +245,7 @@ const CAR_ASSET_SPECS = {
         rearDiffuser: { z: 2.45, y: 0.27, width: 2.15 },
         skirtRange: { x: 1.18, y: 0.3, zStart: -0.8, zEnd: 0.7 },
         roofAddon: 'rollbar',
-        roofY: 2.15,
+        roofY: 1.88,
         flameColor: 0x22c55e,
         accentHex: 0x16a34a,
     },
@@ -261,7 +269,7 @@ const CAR_ASSET_SPECS = {
         rearDiffuser: { z: 2.35, y: 0.25, width: 2.0 },
         skirtRange: { x: 1.05, y: 0.3, zStart: -0.5, zEnd: 1.0 },
         roofAddon: 'f1wing',
-        roofY: 1.45,
+        roofY: 1.22,
         flameColor: 0xa855f7,
         accentHex: 0xc084fc,
     },
@@ -416,13 +424,13 @@ export function preloadPublicCarModels() {
     if (preloaded)
         return;
     preloaded = true;
-    void loadColormapImage().catch(() => { });
-    getSharedBaseColormapTexture();
     getSharedShieldTexture();
     getSharedCarbonTexture();
-    for (const spec of Object.values(CAR_ASSET_SPECS)) {
-        void loadPublicGltf(spec.url).catch(() => { });
-    }
+    getCarPaintFlakeNormalTexture();
+    getTireTreadTexture();
+    getDrilledRotorTexture();
+    // Preload the Santa Sleigh GLB (wheeled cars use sculpted pro automotive meshes)
+    void loadPublicGltf(CAR_ASSET_SPECS.sleigh.url).catch(() => { });
 }
 export function buildCarRig(options) {
     const { carModel, paintColor, upgrades, customization, isSoftwareGl, contactShadowMap, onModelLoaded } = options;
@@ -461,13 +469,45 @@ export function buildCarRig(options) {
     paintTex.magFilter = THREE.LinearFilter;
     let currentPaintHex = paintColor;
     let disposed = false;
+    const proBlueprint = !spec.noWheels ? (PRO_CAR_BLUEPRINTS[carModel] ?? PRO_CAR_BLUEPRINTS.viper) : null;
     const paintMaterial = trackMat(new THREE.MeshPhysicalMaterial({
+        color: proBlueprint ? new THREE.Color(paintColor) : 0xffffff,
+        map: proBlueprint ? null : paintTex,
+        normalMap: proBlueprint ? getCarPaintFlakeNormalTexture() : null,
+        normalScale: proBlueprint ? new THREE.Vector2(0.06, 0.06) : new THREE.Vector2(0, 0),
+        metalness: proBlueprint ? 0.56 : 0.28,
+        roughness: proBlueprint ? 0.2 : 0.24,
+        clearcoat: 1.0,
+        clearcoatRoughness: 0.04,
+        envMapIntensity: 1.55,
+    }));
+    const proGlassMat = trackMat(new THREE.MeshPhysicalMaterial({
+        color: 0x0a1322,
+        metalness: 0.18,
+        roughness: 0.05,
+        clearcoat: 1.0,
+        clearcoatRoughness: 0.03,
+        envMapIntensity: 2.2,
+    }));
+    const proTireMat = trackMat(new THREE.MeshStandardMaterial({
         color: 0xffffff,
-        map: paintTex,
-        metalness: 0.28,
-        roughness: 0.24,
-        clearcoat: 0.94,
-        clearcoatRoughness: 0.06,
+        map: getTireTreadTexture(),
+        roughness: 0.86,
+        metalness: 0.06,
+    }));
+    const rimFinish = customization?.rimFinish ?? 'titanium';
+    const rimColorHex = rimFinish === 'gold' ? 0xd4af37 : rimFinish === 'obsidian' ? 0x1e2430 : rimFinish === 'chrome' ? 0xe2e8f0 : 0x94a3b8;
+    const proRimMat = trackMat(new THREE.MeshStandardMaterial({
+        color: rimColorHex,
+        metalness: 0.92,
+        roughness: rimFinish === 'chrome' ? 0.12 : 0.22,
+        envMapIntensity: 1.6,
+    }));
+    const proRimAccentMat = trackMat(new THREE.MeshStandardMaterial({
+        color: 0xe2e8f0,
+        metalness: 0.95,
+        roughness: 0.14,
+        envMapIntensity: 1.7,
     }));
     const baseWheelTex = getSharedBaseColormapTexture();
     const trimAndWheelMaterial = trackMat(new THREE.MeshStandardMaterial({
@@ -509,9 +549,10 @@ export function buildCarRig(options) {
         roughness: 0.92,
     }));
     const rotorSteelMat = trackMat(new THREE.MeshStandardMaterial({
-        color: 0xcbd5e1,
-        metalness: 0.88,
-        roughness: 0.28,
+        color: 0xffffff,
+        map: getDrilledRotorTexture(),
+        metalness: 0.9,
+        roughness: 0.24,
     }));
     const caliperMat = trackMat(new THREE.MeshStandardMaterial({
         color: spec.accentHex,
@@ -546,6 +587,11 @@ export function buildCarRig(options) {
     const redrawPaintAtlas = (hex) => {
         currentPaintHex = hex;
         fallbackPaintMat.color.set(hex);
+        if (proBlueprint) {
+            paintMaterial.color.set(hex);
+            paintMaterial.needsUpdate = true;
+            return;
+        }
         if (loadedColormapImage) {
             paintCtx.clearRect(0, 0, 512, 512);
             paintCtx.drawImage(loadedColormapImage, 0, 0, 512, 512);
@@ -603,30 +649,42 @@ export function buildCarRig(options) {
         bodyGroup.add(fallbackChassisGroup);
     }
     else {
-        const fbBodyGeo = trackGeo(new THREE.BoxGeometry(spec.width * 0.82, 0.5, spec.length * 0.88));
-        const fbBodyMesh = new THREE.Mesh(fbBodyGeo, fallbackPaintMat);
-        fbBodyMesh.position.y = 0.56;
-        fbBodyMesh.castShadow = !isSoftwareGl;
-        const fbHoodGeo = trackGeo(new THREE.BoxGeometry(spec.width * 0.78, 0.22, spec.length * 0.34));
-        const fbHoodMesh = new THREE.Mesh(fbHoodGeo, fallbackPaintMat);
-        fbHoodMesh.position.set(0, 0.72, -spec.length * 0.24);
-        fbHoodMesh.rotation.x = 0.14;
-        const fbCabinGeo = trackGeo(new THREE.BoxGeometry(spec.width * 0.6, 0.4, spec.length * 0.4));
-        const fbCabinMesh = new THREE.Mesh(fbCabinGeo, fallbackDarkMat);
-        fbCabinMesh.position.set(0, 0.98, 0.15);
-        fallbackChassisGroup.add(fbBodyMesh, fbHoodMesh, fbCabinMesh);
-        bodyGroup.add(fallbackChassisGroup);
-        const fbWheelGeo = trackGeo(new THREE.CylinderGeometry(spec.wheelRadius, spec.wheelRadius, 0.34, 16));
-        fbWheelGeo.rotateZ(Math.PI / 2);
+        // Sculpted Pro Automotive Chassis + Deep-Dish Forged Alloy Wheels
+        buildProCarBody({
+            carModel,
+            bodyGroup,
+            paintMat: paintMaterial,
+            carbonMat,
+            glassMat: proGlassMat,
+            darkInteriorMat: darkBoreMat,
+            chromeMat: titaniumMat,
+            accentMat: accentMaterial,
+            drlMat: drlHeadlightMat,
+            isSoftwareGl,
+            trackGeo,
+        });
+        const bpWheels = proBlueprint.wheelPositions;
+        const bpRadius = proBlueprint.wheelRadius;
+        const bpTireWidth = proBlueprint.tireWidth;
         for (const wk of wheelKeys) {
-            const [wx, wy, wz] = spec.wheelPositions[wk.key];
+            const [wx, wy, wz] = bpWheels[wk.key];
             const pivot = new THREE.Group();
             pivot.position.set(wx, wy, wz);
-            const spinGroup = new THREE.Group();
-            const fbWheel = new THREE.Mesh(fbWheelGeo, fallbackDarkMat);
-            spinGroup.add(fbWheel);
-            fallbackWheelMeshes.push(fbWheel);
-            pivot.add(spinGroup);
+            const isLeft = wx < 0;
+            const { spinGroup, caliperGroup } = buildProWheelAssembly({
+                radius: bpRadius,
+                width: bpTireWidth,
+                isLeft,
+                isSoftwareGl,
+                tireMat: proTireMat,
+                rimMat: proRimMat,
+                rimAccentMat: proRimAccentMat,
+                rotorMat: rotorSteelMat,
+                caliperMat,
+                hubMat: darkBoreMat,
+                trackGeo,
+            });
+            pivot.add(spinGroup, caliperGroup);
             root.add(pivot);
             wheels.push(spinGroup);
             if (wk.isFront)
@@ -660,7 +718,7 @@ export function buildCarRig(options) {
         detailGroup.add(splitterMesh);
         const splitterTrimGeo = trackGeo(new THREE.BoxGeometry(spec.frontSplitter.width * 0.82, 0.024, 0.035));
         const splitterTrim = new THREE.Mesh(splitterTrimGeo, accentMaterial);
-        splitterTrim.position.set(0, spec.frontSplitter.y - 0.015, spec.frontSplitter.z - 0.34);
+        splitterTrim.position.set(0, spec.frontSplitter.y - 0.012, spec.frontSplitter.z - 0.02);
         detailGroup.add(splitterTrim);
         const rodGeo = trackGeo(new THREE.CylinderGeometry(0.014, 0.014, 0.24, 6));
         for (const sx of [-0.46, 0.46]) {
@@ -676,16 +734,6 @@ export function buildCarRig(options) {
             canard.rotation.z = side * 0.22;
             canard.rotation.y = side * -0.18;
             detailGroup.add(canard);
-        }
-        // 2. Sculpted LED DRL Headlight Blades + Housing Bezels
-        for (const [hx, hy, hz, hw] of spec.headlightPositions) {
-            const bezelGeo = trackGeo(new THREE.BoxGeometry(hw + 0.06, 0.095, 0.06));
-            const bezel = new THREE.Mesh(bezelGeo, darkBoreMat);
-            bezel.position.set(hx, hy, hz);
-            const bladeGeo = trackGeo(new THREE.BoxGeometry(hw, 0.05, 0.045));
-            const blade = new THREE.Mesh(bladeGeo, drlHeadlightMat);
-            blade.position.set(hx, hy, hz - 0.018);
-            detailGroup.add(bezel, blade);
         }
         // 3. Carbon Side Aero Skirts with Accent Trim
         const skirtLen = spec.skirtRange.zEnd - spec.skirtRange.zStart;
@@ -828,14 +876,6 @@ export function buildCarRig(options) {
         const fin = new THREE.Mesh(sharkGeo, carbonMat);
         fin.position.set(0.017, spec.roofY - 0.01, 0.56);
         detailGroup.add(fin);
-        // Subtle carbon hood vents
-        const ventGeo = trackGeo(new THREE.BoxGeometry(0.32, 0.025, 0.42));
-        for (const vx of [-0.42, 0.42]) {
-            const vent = new THREE.Mesh(ventGeo, carbonMat);
-            vent.position.set(vx, 1.03, -1.25);
-            vent.rotation.x = 0.1;
-            detailGroup.add(vent);
-        }
     }
     else if (spec.roofAddon === 'policebar') {
         const barFrame = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(1.38, 0.09, 0.28)), darkBoreMat);
@@ -1192,14 +1232,20 @@ export function buildCarRig(options) {
         bodyGroup.add(chassisWrapper);
         onModelLoaded?.();
     };
-    const cachedGltf = resolvedGltfs.get(spec.url);
-    if (cachedGltf) {
-        attachPublicGltf(cachedGltf);
+    // Only load external GLB for the Santa Sleigh; wheeled cars already use sculpted pro automotive meshes
+    if (spec.noWheels) {
+        const cachedGltf = resolvedGltfs.get(spec.url);
+        if (cachedGltf) {
+            attachPublicGltf(cachedGltf);
+        }
+        else {
+            void loadPublicGltf(spec.url)
+                .then((gltf) => attachPublicGltf(gltf))
+                .catch(() => { });
+        }
     }
     else {
-        void loadPublicGltf(spec.url)
-            .then((gltf) => attachPublicGltf(gltf))
-            .catch(() => { });
+        onModelLoaded?.();
     }
     let spinAngle = 0;
     let shieldOrbitAngle = 0;

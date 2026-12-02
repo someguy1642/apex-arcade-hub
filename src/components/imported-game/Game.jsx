@@ -2604,7 +2604,7 @@ export default function ImportedGame() {
             return (<div className="pointer-events-none fixed inset-0 z-20 flex flex-col justify-between p-5 sm:p-7 md:p-9 overflow-y-auto">
           <div className="xmas-candy-bar fixed inset-x-0 top-0 h-[3px] z-30 opacity-90" aria-hidden="true"/>
           {/* Minimal Unboxed Top Bar */}
-          <div className="flex items-center justify-between shrink-0 gap-4">
+          <div className="flex flex-wrap items-center justify-between shrink-0 gap-2.5 sm:gap-4">
             <div className="pointer-events-auto flex items-center gap-2.5 text-xs font-medium text-slate-300 drop-shadow-[0_2px_6px_rgba(0,0,0,0.9)]">
               <button type="button" onClick={() => setShowNamePicker(true)} title="Change Driver Name" className="flex items-center gap-1.5 text-white hover:text-sky-300 transition-colors cursor-pointer">
                 <span className="font-semibold tracking-wide">{profile.playerName}</span>
@@ -2628,7 +2628,7 @@ export default function ImportedGame() {
                   <span>Sign In</span>
                 </button>)}
             </div>
-            <div className="pointer-events-auto flex items-center gap-2">
+            <div className="pointer-events-auto flex flex-wrap items-center gap-1.5 sm:gap-2">
               {isAdmin && (<button type="button" onClick={() => setAdminOpen(true)} className="h-9 px-3 rounded-md bg-amber-400/15 border border-amber-400/45 hover:bg-amber-400/25 text-amber-200 text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition-colors" title="Admin Panel">
                   <Crown className="w-3.5 h-3.5 text-amber-300"/>
                   Admin
@@ -2642,6 +2642,23 @@ export default function ImportedGame() {
                     {profile.coins} CR
                   </>)}
               </div>
+              {(() => {
+                    const decInfo = getDecemberDayInfo();
+                    const doorReady = decInfo.activeDoorDay !== null && canOpenAdventDoor(decInfo.activeDoorDay, profile.adventOpenedDays);
+                    return (<button type="button" onClick={() => {
+                            soundFX.ensureUnlocked();
+                            setChatOpen(false);
+                            setShowAdventCalendar(true);
+                        }} className={`h-9 px-3 rounded-md border text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-all whitespace-nowrap ${doorReady
+                            ? 'bg-emerald-500/30 border-emerald-300/80 hover:bg-emerald-500/45 text-emerald-50 shadow-[0_2px_14px_rgba(16,185,129,0.42)]'
+                            : 'bg-emerald-500/20 border-emerald-400/55 hover:bg-emerald-500/35 text-emerald-100 shadow-[0_2px_10px_rgba(16,185,129,0.22)]'}`} title="Open 24-Door Christmas Advent Calendar">
+                        <CalendarDays className="w-4 h-4 text-emerald-300 shrink-0"/>
+                        <span>Advent 24</span>
+                        {doorReady && (<span className="rounded bg-amber-400 px-1.5 py-0.5 font-mono text-[10px] font-extrabold text-slate-950 leading-none">
+                            #{decInfo.activeDoorDay}
+                          </span>)}
+                      </button>);
+                })()}
               <button onClick={handleOpenChristmasWheel} className="h-9 px-3.5 rounded-md bg-rose-500/20 border border-rose-400/55 hover:bg-rose-500/35 text-rose-100 text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-all shadow-[0_2px_12px_rgba(244,63,94,0.28)] whitespace-nowrap" title="Holiday Wheel & Sleigh Countdown (359 Copies)">
                 <Gift className="w-4 h-4 text-rose-300"/>
                 Holiday Wheel
@@ -2653,9 +2670,9 @@ export default function ImportedGame() {
               <button type="button" onClick={() => {
                     setChatOpen(false);
                     setShowStreakHistory(true);
-                }} className="h-9 px-3 rounded-md bg-[#090b10]/72 border border-white/12 hover:border-amber-400/45 text-slate-200 hover:text-white text-xs font-medium flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap shrink-0" title="View Login Streak Calendar & Milestones">
+                }} className="h-9 px-3 rounded-md bg-[#090b10]/72 border border-white/12 hover:border-amber-400/45 text-slate-200 hover:text-white text-xs font-medium flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap shrink-0" title="View Login Streak Milestones">
                 <CalendarDays className="w-4 h-4 text-amber-300"/>
-                <span>Calendar</span>
+                <span>Streak</span>
               </button>
               <button onClick={handleToggleChat} className={`relative w-9 h-9 rounded-md bg-[#090b10]/72 border flex items-center justify-center cursor-pointer transition-colors ${chatOpen
                     ? 'border-sky-400/65 text-sky-300'
@@ -2833,6 +2850,15 @@ export default function ImportedGame() {
                 </button>
 
                 <button type="button" onClick={() => {
+                    soundFX.ensureUnlocked();
+                    setChatOpen(false);
+                    setShowAdventCalendar(true);
+                }} className="rounded-md bg-gradient-to-r from-emerald-600/35 to-rose-600/30 hover:from-emerald-500/45 hover:to-rose-500/40 border border-emerald-400/55 text-emerald-100 px-4 py-3 text-sm font-semibold flex items-center gap-2 cursor-pointer transition-all shadow-[0_4px_16px_rgba(16,185,129,0.25)] whitespace-nowrap">
+                  <CalendarDays className="w-4 h-4 text-emerald-300"/>
+                  Advent Calendar
+                </button>
+
+                <button type="button" onClick={() => {
                     setReplayError(null);
                     replayFileInputRef.current?.click();
                 }} className="rounded-md bg-[#090b10]/78 hover:bg-[#131823] border border-white/15 text-slate-100 px-4 py-3 text-sm font-medium flex items-center gap-2 cursor-pointer transition-colors whitespace-nowrap">
@@ -2944,7 +2970,10 @@ export default function ImportedGame() {
         })()}
 
       {/* 3D GARAGE OVERLAY */}
-      {screen === 'garage' && (<GarageOverlay profile={profile} isAdmin={isAdmin} userEmail={authUser?.email ?? null} onOpenAdmin={() => setAdminOpen(true)} onSelectPaint={handleSelectPaint} onSelectTireTrail={handleSelectTireTrail} onSelectOrUnlockCar={handleSelectOrUnlockCar} onUpgrade={handleUpgrade} onCameraPreset={(p) => garageEngineRef.current?.setCameraPreset(p)} onBack={() => setScreen('title')} onStartRace={() => startSoloOrLobbyRace(false)}/>)}
+      {screen === 'garage' && (<GarageOverlay profile={profile} isAdmin={isAdmin} userEmail={authUser?.email ?? null} onOpenAdmin={() => setAdminOpen(true)} onOpenAdventCalendar={() => {
+                soundFX.ensureUnlocked();
+                setShowAdventCalendar(true);
+            }} onSelectPaint={handleSelectPaint} onSelectTireTrail={handleSelectTireTrail} onSelectOrUnlockCar={handleSelectOrUnlockCar} onUpgrade={handleUpgrade} onCameraPreset={(p) => garageEngineRef.current?.setCameraPreset(p)} onBack={() => setScreen('title')} onStartRace={() => startSoloOrLobbyRace(false)}/>)}
 
       {/* IN-RACE HUD */}
       {(screen === 'playing' || screen === 'paused') && (<RaceHud hud={hud} isTrackWait={isTrackWait} streakMultiplier={streakMultiplier} minimapPath={minimapPath} muted={muted} joystickEnabled={joystickEnabled} isPaused={screen === 'paused'} isAdmin={isAdmin} socketConnected={socketConnected} chatMessages={chatMessages} chatConnected={socketConnected} chatRoomId={roomState?.roomId ?? 'APEX-1'} chatOpen={chatOpen} unreadChatCount={unreadChatCount} trollOpen={trollOpen} trollUnlocked={trollUnlocked} trackMapOpen={trackMapOpen} onToggleMute={handleToggleMute} onToggleJoystick={handleToggleJoystick} onToggleChat={handleToggleChat} onCloseChat={handleCloseChat} onSendChat={handleSendChat} onToggleTroll={handleToggleTroll} onCloseTroll={handleCloseTroll} onToggleTrackMap={handleToggleTrackMap} onCloseTrackMap={handleCloseTrackMap} onUnlockTroll={handleUnlockTroll} onLockTroll={handleLockTroll} onTriggerTroll={handleTriggerTroll} onGrantGodShield={handleGrantGodShield} onToggleMilitaryJet={handleToggleMilitaryJet} onReturnToTrack={handleReturnToTrack} onJoystickChange={handleJoystickChange} onTouchAction={handleTouchAction} onToggleSpectate={handleAdminToggleSpectate} onSpectateTarget={handleSpectateTarget} onCycleSpectateTarget={handleCycleSpectateTarget} onToggleSpectateCam={handleToggleSpectateCam} onSkipCountdown={handleSkipCountdown} onAdminEndRace={handleAdminEndRace} onAdminResetRoom={handleAdminResetRoom} onAdminBoost={handleAdminBoost} onOpenAdminPanel={handleOpenAdminPanel} arenaState={arenaState} arenaCountdownSec={arenaCountdownSec} localSocketId={localSocketId} canLaunchRace={!roomState || roomState.hostId === localSocketId || roomState.players.length <= 1 || isAdmin} onJoinNextRace={handleJoinNextRace} onLeaveNextRace={handleLeaveNextRace} onVoteMap={handleSelectMap} onStartMultiplayerRace={handleStartMultiplayerRace} onOpenLobbyFromTrack={handleOpenLobbyFromTrack} onExitTrackWait={exitTrackWait} onPause={handlePauseRace}/>)}

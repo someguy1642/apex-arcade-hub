@@ -37,7 +37,26 @@ export class GarageTurntableEngine {
         this.scene.fog = new THREE.FogExp2(0x0b0f1b, 0.022);
         try {
             const pmrem = new THREE.PMREMGenerator(this.renderer);
-            this.envTexture = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+            // Custom automotive studio reflection rig: overhead light strips + warm/cool side bounce panels
+            const studioEnv = new RoomEnvironment();
+            const stripMatWhite = new THREE.MeshBasicMaterial({ color: 0xffffff });
+            const stripMatWarm = new THREE.MeshBasicMaterial({ color: 0xffe4c4 });
+            const stripMatCool = new THREE.MeshBasicMaterial({ color: 0x93e5ff });
+            const topStripGeo = new THREE.PlaneGeometry(14, 1.8);
+            const topStripA = new THREE.Mesh(topStripGeo, stripMatWhite);
+            topStripA.position.set(0, 8.5, -2.5);
+            topStripA.rotation.x = Math.PI / 2;
+            const topStripB = new THREE.Mesh(topStripGeo, stripMatWhite);
+            topStripB.position.set(0, 8.5, 2.5);
+            topStripB.rotation.x = Math.PI / 2;
+            const sidePanelL = new THREE.Mesh(new THREE.PlaneGeometry(12, 3.2), stripMatCool);
+            sidePanelL.position.set(-9, 3.2, 0);
+            sidePanelL.rotation.y = Math.PI / 2;
+            const sidePanelR = new THREE.Mesh(new THREE.PlaneGeometry(12, 3.2), stripMatWarm);
+            sidePanelR.position.set(9, 3.2, 0);
+            sidePanelR.rotation.y = -Math.PI / 2;
+            studioEnv.add(topStripA, topStripB, sidePanelL, sidePanelR);
+            this.envTexture = pmrem.fromScene(studioEnv, 0.03).texture;
             this.scene.environment = this.envTexture;
             pmrem.dispose();
         }
@@ -67,7 +86,7 @@ export class GarageTurntableEngine {
         const keyLight = new THREE.DirectionalLight(0xfff1dc, 1.95);
         keyLight.position.set(5.5, 8.5, -5.5);
         keyLight.castShadow = !this.isSoftwareGl;
-        keyLight.shadow.mapSize.set(1024, 1024);
+        keyLight.shadow.mapSize.set(2048, 2048);
         keyLight.shadow.camera.near = 1;
         keyLight.shadow.camera.far = 26;
         keyLight.shadow.camera.left = -6;
@@ -112,10 +131,13 @@ export class GarageTurntableEngine {
         floorMesh.receiveShadow = true;
         this.plinthGroup.add(floorMesh);
         const discGeo = new THREE.CylinderGeometry(3.75, 4.05, 0.14, 48);
-        const discMat = new THREE.MeshStandardMaterial({
-            color: 0x161d2e,
-            roughness: 0.28,
-            metalness: 0.75,
+        const discMat = new THREE.MeshPhysicalMaterial({
+            color: 0x141b2c,
+            roughness: 0.18,
+            metalness: 0.82,
+            clearcoat: 0.7,
+            clearcoatRoughness: 0.12,
+            envMapIntensity: 1.4,
         });
         const discMesh = new THREE.Mesh(discGeo, discMat);
         discMesh.position.y = -0.07;
