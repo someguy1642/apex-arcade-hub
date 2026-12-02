@@ -665,5 +665,66 @@ class ProceduralAudioEngine {
             osc.stop(st + 0.38);
         });
     }
+    playAdventDoorOpen() {
+        const ctx = this.ensureContext();
+        if (!ctx || !this.masterGain)
+            return;
+        const t = ctx.currentTime;
+        // Crisp latch pop + sparkling sleigh-bell shimmer
+        const notes = [587.33, 880, 1174.66, 1567.98];
+        notes.forEach((freq, idx) => {
+            const st = t + idx * 0.045;
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = idx === 0 ? 'triangle' : 'sine';
+            osc.frequency.setValueAtTime(freq, st);
+            gain.gain.setValueAtTime(idx === 0 ? 0.16 : 0.12, st);
+            gain.gain.exponentialRampToValueAtTime(0.001, st + 0.28);
+            osc.connect(gain);
+            gain.connect(this.masterGain);
+            osc.start(st);
+            osc.stop(st + 0.3);
+        });
+    }
+    playAdventSurprise(isGrandFinale = false) {
+        const ctx = this.ensureContext();
+        if (!ctx || !this.masterGain)
+            return;
+        const t = ctx.currentTime;
+        // Warm holiday chime (or grand Christmas Eve fanfare for Day 24)
+        const melody = isGrandFinale
+            ? [523.25, 659.25, 783.99, 1046.5, 987.77, 1046.5, 1318.51, 1567.98]
+            : [523.25, 659.25, 783.99, 1046.5, 1318.51];
+        melody.forEach((freq, idx) => {
+            const st = t + idx * (isGrandFinale ? 0.095 : 0.08);
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = isGrandFinale ? 'triangle' : 'sine';
+            osc.frequency.setValueAtTime(freq, st);
+            gain.gain.setValueAtTime(isGrandFinale ? 0.2 : 0.15, st);
+            gain.gain.exponentialRampToValueAtTime(0.001, st + (isGrandFinale ? 0.45 : 0.32));
+            osc.connect(gain);
+            gain.connect(this.masterGain);
+            osc.start(st);
+            osc.stop(st + (isGrandFinale ? 0.48 : 0.34));
+        });
+    }
+    playAdventLocked() {
+        const ctx = this.ensureContext();
+        if (!ctx || !this.masterGain)
+            return;
+        const t = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(240, t);
+        osc.frequency.exponentialRampToValueAtTime(160, t + 0.12);
+        gain.gain.setValueAtTime(0.12, t);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.14);
+        osc.connect(gain);
+        gain.connect(this.masterGain);
+        osc.start(t);
+        osc.stop(t + 0.15);
+    }
 }
 export const soundFX = new ProceduralAudioEngine();
