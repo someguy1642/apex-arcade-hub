@@ -718,7 +718,7 @@ export function buildCarRig(options) {
         detailGroup.add(splitterMesh);
         const splitterTrimGeo = trackGeo(new THREE.BoxGeometry(spec.frontSplitter.width * 0.82, 0.024, 0.035));
         const splitterTrim = new THREE.Mesh(splitterTrimGeo, accentMaterial);
-        splitterTrim.position.set(0, spec.frontSplitter.y - 0.015, spec.frontSplitter.z - 0.34);
+        splitterTrim.position.set(0, spec.frontSplitter.y - 0.012, spec.frontSplitter.z - 0.16);
         detailGroup.add(splitterTrim);
         const rodGeo = trackGeo(new THREE.CylinderGeometry(0.014, 0.014, 0.24, 6));
         for (const sx of [-0.46, 0.46]) {
@@ -734,16 +734,6 @@ export function buildCarRig(options) {
             canard.rotation.z = side * 0.22;
             canard.rotation.y = side * -0.18;
             detailGroup.add(canard);
-        }
-        // 2. Sculpted LED DRL Headlight Blades + Housing Bezels
-        for (const [hx, hy, hz, hw] of spec.headlightPositions) {
-            const bezelGeo = trackGeo(new THREE.BoxGeometry(hw + 0.06, 0.095, 0.06));
-            const bezel = new THREE.Mesh(bezelGeo, darkBoreMat);
-            bezel.position.set(hx, hy, hz);
-            const bladeGeo = trackGeo(new THREE.BoxGeometry(hw, 0.05, 0.045));
-            const blade = new THREE.Mesh(bladeGeo, drlHeadlightMat);
-            blade.position.set(hx, hy, hz - 0.018);
-            detailGroup.add(bezel, blade);
         }
         // 3. Carbon Side Aero Skirts with Accent Trim
         const skirtLen = spec.skirtRange.zEnd - spec.skirtRange.zStart;
@@ -886,14 +876,6 @@ export function buildCarRig(options) {
         const fin = new THREE.Mesh(sharkGeo, carbonMat);
         fin.position.set(0.017, spec.roofY - 0.01, 0.56);
         detailGroup.add(fin);
-        // Subtle carbon hood vents
-        const ventGeo = trackGeo(new THREE.BoxGeometry(0.32, 0.025, 0.42));
-        for (const vx of [-0.42, 0.42]) {
-            const vent = new THREE.Mesh(ventGeo, carbonMat);
-            vent.position.set(vx, 1.03, -1.25);
-            vent.rotation.x = 0.1;
-            detailGroup.add(vent);
-        }
     }
     else if (spec.roofAddon === 'policebar') {
         const barFrame = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(1.38, 0.09, 0.28)), darkBoreMat);
