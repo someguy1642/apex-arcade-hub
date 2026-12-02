@@ -1,3 +1,4 @@
+import { hasVerifiedAdminRole } from '../cloudAuth';
 export const CREATOR_EMAIL = 'lukas.raganitsch@icloud.com';
 export const CHRISTMAS_SLEIGH_TOTAL_COPIES = 359;
 // Fixed synchronized global launch timestamp (24h from update preparation: 2026-12-03 01:22:00 PST)
@@ -68,14 +69,10 @@ export function getChristmasCountdown(nowMs = Date.now()) {
     };
 }
 export function isCreatorEmail(userEmail) {
-    return (userEmail ?? '').trim().toLowerCase() === CREATOR_EMAIL;
+    return hasVerifiedAdminRole(userEmail);
 }
 export function isChristmasEarlyAccess(userEmail, playerName, isAdminFlag) {
-    if (isAdminFlag)
-        return true;
-    if (isCreatorEmail(userEmail))
-        return true;
-    return (playerName ?? '').trim().toLowerCase() === 'king347';
+    return hasVerifiedAdminRole(userEmail);
 }
 export function canAccessSleigh(userEmail, playerName, isAdminFlag) {
     return isChristmasReleased() || isChristmasEarlyAccess(userEmail, playerName, isAdminFlag);

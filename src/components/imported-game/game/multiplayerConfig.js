@@ -27,7 +27,7 @@ export function normalizeMultiplayerUrl(raw) {
     }
 }
 export function getEnvMultiplayerUrl() {
-    return normalizeMultiplayerUrl(import.meta.env.VITE_MULTIPLAYER_URL);
+    return normalizeMultiplayerUrl(import.meta.env.VITE_MULTIPLAYER_URL) || DEFAULT_PRODUCTION_MULTIPLAYER_URL;
 }
 export function getStoredMultiplayerUrl() {
     try {

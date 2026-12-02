@@ -14,6 +14,7 @@ export const ChristmasWheelModal = ({ profile, authUserUid, userEmail = null, is
     });
     const [countdown, setCountdown] = useState(() => getChristmasCountdown());
     const [spinning, setSpinning] = useState(false);
+    const [supplyReady, setSupplyReady] = useState(false);
     const [spinCommand, setSpinCommand] = useState(null);
     const [lastWonSegment, setLastWonSegment] = useState(null);
     const [resultNotice, setResultNotice] = useState(null);
@@ -33,8 +34,14 @@ export const ChristmasWheelModal = ({ profile, authUserUid, userEmail = null, is
     const wheelUnlocked = canAccessSleigh(userEmail, profile.playerName, isAdmin);
     const earlyAdminPreview = !released && wheelUnlocked;
     const loadSupply = useCallback(async () => {
-        const res = await fetchChristmasSleighSupply(authUidRef.current);
-        setSupply(res);
+        try {
+            const res = await fetchChristmasSleighSupply(authUidRef.current);
+            setSupply(res);
+            setSupplyReady(true);
+        } catch (error) {
+            setSupplyReady(false);
+            setResultNotice(error instanceof Error ? error.message : 'Event supply is unavailable.');
+        }
     }, []);
     useEffect(() => {
         void loadSupply();
@@ -136,6 +143,10 @@ export const ChristmasWheelModal = ({ profile, authUserUid, userEmail = null, is
         void loadSupply();
     }, [loadSupply]);
     const handleSpin = (isFree) => {
+        if (!supplyReady) {
+            setResultNotice('Existing event records must be imported before the holiday wheel reopens.');
+            return;
+        }
         if (spinning)
             return;
         if (!wheelUnlocked) {
