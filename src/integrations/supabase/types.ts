@@ -14,13 +14,124 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      event_claims: {
+        Row: {
+          event_id: string
+          serial_number: number
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          event_id: string
+          serial_number: number
+          user_id: string
+        }
+        Update: {
+          event_id?: string
+          serial_number?: number
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "event_claims_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "game_events"
+            referencedColumns: ["event_id"]
+          },
+        ]
+      }
+      game_events: {
+        Row: {
+          claimed_count: number
+          event_id: string
+          migration_ready: boolean
+          total_copies: number
+        }
+        ComputedFields: never
+        Insert: {
+          claimed_count?: number
+          event_id: string
+          migration_ready?: boolean
+          total_copies: number
+        }
+        Update: {
+          claimed_count?: number
+          event_id?: string
+          migration_ready?: boolean
+          total_copies?: number
+        }
+        Relationships: []
+      }
+      profiles: {
+        Row: {
+          data: NonNullable<Json>
+          id: string
+          original_user_id: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          data?: NonNullable<Json>
+          id: string
+          original_user_id?: string | null
+          updated_at?: string
+        }
+        Update: {
+          data?: NonNullable<Json>
+          id?: string
+          original_user_id?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      race_leaderboard: {
+        Row: {
+          best_lap_ms: number
+          data: NonNullable<Json>
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          best_lap_ms: number
+          data: NonNullable<Json>
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          best_lap_ms?: number
+          data?: NonNullable<Json>
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      user_roles: {
+        Row: {
+          id: string
+          role: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          id?: string
+          role: string
+          user_id: string
+        }
+        Update: {
+          id?: string
+          role?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      claim_apex_sleigh: { Args: Record<PropertyKey, never>; Returns: Json }
     }
     Enums: {
       [_ in never]: never
