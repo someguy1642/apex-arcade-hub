@@ -482,7 +482,7 @@ export const LoginStreakHistoryModal = ({ playerName, loginStreak, dailyRewardCl
         {/* Footer */}
         <div className="px-6 py-4 border-t border-white/10 bg-[#07090e] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
           <p className="text-[11px] text-slate-400">
-            Claim daily CR check-ins each day and stack consecutive days up to 2.75x race coins + 3,500 CR/day.
+            Claim daily CR check-ins each day and stack consecutive days up to 2.75x race coins + 2,625 CR/day.
           </p>
           <div className="flex w-full sm:w-auto items-center gap-2 shrink-0">
             {onClaimDailyReward && (<button type="button" disabled={dailyRewardClaimed} onClick={onClaimDailyReward} className={`flex-1 sm:flex-none rounded-md px-4 py-2 text-xs font-bold flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap ${dailyRewardClaimed
