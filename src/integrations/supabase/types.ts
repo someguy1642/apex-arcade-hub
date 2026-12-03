@@ -63,6 +63,37 @@ export type Database = {
         }
         Relationships: []
       }
+      game_guide_questions: {
+        Row: {
+          answered_at: string | null
+          created_at: string
+          guide_answer: string
+          id: string
+          question: string
+          response: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          answered_at?: string | null
+          created_at?: string
+          guide_answer?: string
+          id?: string
+          question: string
+          response?: string
+          user_id: string
+        }
+        Update: {
+          answered_at?: string | null
+          created_at?: string
+          guide_answer?: string
+          id?: string
+          question?: string
+          response?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           data: NonNullable<Json>
