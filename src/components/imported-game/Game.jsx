@@ -2630,7 +2630,7 @@ export default function ImportedGame() {
                 </button>)}
             </div>
             <div className="pointer-events-auto flex flex-wrap items-center gap-1.5 sm:gap-2">
-              <GameGuide profile={profile} signedIn={Boolean(authUser)} onSignIn={() => {
+              <GameGuide key={authUser?.uid ?? 'guest'} profile={profile} signedIn={Boolean(authUser)} onSignIn={() => {
                   setAuthError(null);
                   setAuthNotice(null);
                   setShowAuthModal(true);
