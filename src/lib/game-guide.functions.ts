@@ -27,7 +27,7 @@ export const askGameGuide = createServerFn({ method: 'POST' })
       for await (const event of stream) {
         if (event.type === 'response.output_text.delta') text += event.delta;
         if (event.type === 'response.refusal.delta') refusal += event.delta;
-        if (event.type === 'response.failed' || event.type === 'response.incomplete' || event.type === 'error') failure = true;
+        if (event.type === 'response.incomplete') failure = true;
       }
       if (refusal) return { ok: true as const, answer: refusal, needsOwner: false, followUp: '', sources: [] };
       if (failure) throw new Error('Guide response did not complete');
