@@ -119,13 +119,13 @@ export async function sendCreditGift(params: {
     p_wrap_style: params.wrapStyle,
   });
   if (error) throw new Error(error.message);
-  const res = data as { ok: boolean; newCoins: number; gift: CreditGiftRecord };
+  const res = data as unknown as { ok: boolean; newCoins: number; gift: CreditGiftRecord };
   return { ok: true, newCoins: res.newCoins, gift: res.gift };
 }
 
 export async function claimCreditGift(giftId: string): Promise<{ ok: true; amount: number; newCoins: number }> {
   const { data, error } = await supabase.rpc('claim_credit_gift', { p_gift_id: giftId });
   if (error) throw new Error(error.message);
-  const res = data as { ok: boolean; amount: number; newCoins: number };
+  const res = data as unknown as { ok: boolean; amount: number; newCoins: number };
   return { ok: true, amount: res.amount, newCoins: res.newCoins };
 }
