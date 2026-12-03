@@ -32,6 +32,7 @@ import { LoginStreakHistoryModal } from './components/LoginStreakHistoryModal';
 import { ChristmasCountdownBanner } from './components/ChristmasCountdownBanner';
 import { ChristmasWheelModal } from './components/ChristmasWheelModal';
 import { AdventCalendarModal } from './components/AdventCalendarModal';
+import { GameGuide } from './components/GameGuide';
 import { SnowfallOverlay } from './components/SnowfallOverlay';
 import { AuthGateModal, } from './components/AuthGateModal';
 const INITIAL_HUD = {
@@ -2629,6 +2630,11 @@ export default function ImportedGame() {
                 </button>)}
             </div>
             <div className="pointer-events-auto flex flex-wrap items-center gap-1.5 sm:gap-2">
+              <GameGuide profile={profile} signedIn={Boolean(authUser)} onSignIn={() => {
+                  setAuthError(null);
+                  setAuthNotice(null);
+                  setShowAuthModal(true);
+              }} />
               {isAdmin && (<button type="button" onClick={() => setAdminOpen(true)} className="h-9 px-3 rounded-md bg-amber-400/15 border border-amber-400/45 hover:bg-amber-400/25 text-amber-200 text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition-colors" title="Admin Panel">
                   <Crown className="w-3.5 h-3.5 text-amber-300"/>
                   Admin

@@ -158,3 +158,9 @@
 
 .apex-game-root { width: 100%; height: 100dvh; overflow: hidden; }
 .apex-loading { display: grid; place-items: center; min-height: 100dvh; font-family: var(--font-display); }
+
+.game-guide-dialog { height: min(720px, calc(100dvh - 24px)); letter-spacing: 0; }
+.game-guide-dialog button, .game-guide-dialog textarea { font-family: inherit; letter-spacing: 0; }
+@media (prefers-reduced-motion: reduce) {
+  .game-guide-dialog .animate-spin { animation: none; }
+}
