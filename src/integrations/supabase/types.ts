@@ -14,6 +14,64 @@ export type Database = {
   }
   public: {
     Tables: {
+      credit_gifts: {
+        Row: {
+          amount: number
+          claimed_at: string | null
+          created_at: string
+          id: string
+          note: string
+          recipient_id: string
+          recipient_name: string
+          sender_id: string
+          sender_name: string
+          status: string
+          wrap_style: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          claimed_at?: string | null
+          created_at?: string
+          id?: string
+          note?: string
+          recipient_id: string
+          recipient_name: string
+          sender_id: string
+          sender_name: string
+          status?: string
+          wrap_style?: string
+        }
+        Update: {
+          amount?: number
+          claimed_at?: string | null
+          created_at?: string
+          id?: string
+          note?: string
+          recipient_id?: string
+          recipient_name?: string
+          sender_id?: string
+          sender_name?: string
+          status?: string
+          wrap_style?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "credit_gifts_recipient_id_fkey"
+            columns: ["recipient_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "credit_gifts_sender_id_fkey"
+            columns: ["sender_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       event_claims: {
         Row: {
           event_id: string
@@ -138,6 +196,39 @@ export type Database = {
         }
         Relationships: []
       }
+      racer_directory: {
+        Row: {
+          car_model: string
+          paint_color: string
+          player_name: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          car_model?: string
+          paint_color?: string
+          player_name: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          car_model?: string
+          paint_color?: string
+          player_name?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "racer_directory_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       user_roles: {
         Row: {
           id: string
@@ -163,6 +254,16 @@ export type Database = {
     }
     Functions: {
       claim_apex_sleigh: { Args: Record<PropertyKey, never>; Returns: Json }
+      claim_credit_gift: { Args: { p_gift_id: string }; Returns: Json }
+      send_credit_gift: {
+        Args: {
+          p_amount: number
+          p_note?: string
+          p_recipient_id: string
+          p_wrap_style?: string
+        }
+        Returns: Json
+      }
     }
     Enums: {
       [_ in never]: never
