@@ -36,3 +36,8 @@ use the editor.
 - Keep legacy guest saves local for offline play, but sync signed-in profiles through Cloud access policies.
 - Never authorize administrators from a callsign or browser bypass; private roles are authoritative, and the external server's authorization must be verified separately.
 - Keep limited-edition claims closed until existing event and claim exports are imported to avoid resetting the shared supply.
+
+## AI game guide
+- Derive guide facts from the browser-safe game catalog, Advent rules, and shared event constants, not a separate price list, so answers track gameplay changes.
+- Run AI Gateway inference in authenticated server functions and consume the SDK stream to completion; never expose credentials or automatically replay inference failures.
+- Store explicitly forwarded guide questions in Cloud with player-scoped reads and administrator-only replies; game UI visibility is not an authorization boundary.

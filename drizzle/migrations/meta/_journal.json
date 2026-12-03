@@ -15,6 +15,13 @@
       "when": 1796237209356,
       "tag": "0001_fix_profile_rls_and_initplan",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796293541304,
+      "tag": "0002_add_game_guide_questions",
+      "breakpoints": true
     }
   ]
 }
