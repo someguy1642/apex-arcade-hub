@@ -81,8 +81,7 @@ export function GiftCenterModal({ authUid, playerName, coins, onCoinsChange, onS
     if (!result.ok) { setError(result.error); return; }
     setSending(true); setError(''); setNotice('');
     try {
-      const response = await sendCreditGift({ recipientId, amount: result.amount, note: result.note读书: undefined } as never);
-      // This branch is replaced below by the typed request; keeping the balance update atomic with the RPC result.
+      const response = await sendCreditGift({ recipientId, amount: result.amount, note: result.note, wrapStyle: result.wrapStyle });
       onCoinsChange(response.newCoins);
       setSent(previous => [response.gift, ...previous]);
       setNotice(`${result.amount.toLocaleString()} CR sent to ${response.gift.recipient_name}. They can open it whenever they next sign in.`);

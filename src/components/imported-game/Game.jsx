@@ -32,6 +32,7 @@ import { LoginStreakHistoryModal } from './components/LoginStreakHistoryModal';
 import { ChristmasCountdownBanner } from './components/ChristmasCountdownBanner';
 import { ChristmasWheelModal } from './components/ChristmasWheelModal';
 import { AdventCalendarModal } from './components/AdventCalendarModal';
+import { GiftCenterModal } from './components/GiftCenterModal';
 import { GameGuide } from './components/GameGuide';
 import { SnowfallOverlay } from './components/SnowfallOverlay';
 import { AuthGateModal, } from './components/AuthGateModal';
