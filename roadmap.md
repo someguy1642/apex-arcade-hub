@@ -1,4 +1,5 @@
 # Import roadmap
+- [ ] Finish credit gifting: home-screen entry, send/inbox UI, offline delivery, 3D claim animation, and end-to-end verification.
 - [x] Add an in-game AI Gateway guide grounded in the game catalog and Advent rules.
 - [x] Add follow-up question handling and verify answers, saved questions, owner replies, and private access in-game.
 - [ ] Give the project owner private inbox access (blocked: owner must sign into the game to identify their verified account).
