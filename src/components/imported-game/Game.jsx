@@ -32,6 +32,7 @@ import { LoginStreakHistoryModal } from './components/LoginStreakHistoryModal';
 import { ChristmasCountdownBanner } from './components/ChristmasCountdownBanner';
 import { ChristmasWheelModal } from './components/ChristmasWheelModal';
 import { AdventCalendarModal } from './components/AdventCalendarModal';
+import { GiftCenterModal } from './components/GiftCenterModal';
 import { GameGuide } from './components/GameGuide';
 import { SnowfallOverlay } from './components/SnowfallOverlay';
 import { AuthGateModal, } from './components/AuthGateModal';
@@ -152,6 +153,7 @@ export default function ImportedGame() {
     const [showCases, setShowCases] = useState(false);
     const [showChristmasWheel, setShowChristmasWheel] = useState(false);
     const [showAdventCalendar, setShowAdventCalendar] = useState(false);
+    const [showGiftCenter, setShowGiftCenter] = useState(false);
     const [showWelcomeModal, setShowWelcomeModal] = useState(false);
     const [showStreakHistory, setShowStreakHistory] = useState(false);
     const [webglError, setWebglError] = useState(null);
@@ -2630,6 +2632,14 @@ export default function ImportedGame() {
                 </button>)}
             </div>
             <div className="pointer-events-auto flex flex-wrap items-center gap-1.5 sm:gap-2">
+              <button type="button" onClick={() => {
+                  soundFX.ensureUnlocked();
+                  setChatOpen(false);
+                  setShowGiftCenter(true);
+              }} className="h-9 px-3.5 rounded-md bg-primary/20 border border-primary/60 hover:bg-primary/35 text-foreground text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-colors" title="Gift credits to another player">
+                <Gift className="w-4 h-4 text-primary"/>
+                Gift Credits
+              </button>
               <GameGuide key={authUser?.uid ?? 'guest'} profile={profile} signedIn={Boolean(authUser)} onSignIn={() => {
                   setAuthError(null);
                   setAuthNotice(null);
@@ -3042,6 +3052,19 @@ export default function ImportedGame() {
                 syncProfileToCloud(next, true);
                 setProfile(next);
             }} onClose={() => setShowAdventCalendar(false)}/>)}
+
+      {/* PLAYER-TO-PLAYER CREDIT GIFTING (offline delivery supported) */}
+      {!accountLocked && showGiftCenter && (<GiftCenterModal authUid={authUser?.uid ?? null} playerName={profile.playerName} coins={profile.coins} onCoinsChange={(newCoins) => {
+                const next = { ...profileRef.current, coins: Math.max(0, Math.floor(newCoins)) };
+                profileRef.current = next;
+                saveProfile(next);
+                syncProfileToCloud(next, true);
+                setProfile(next);
+            }} onSignIn={() => {
+                setAuthError(null);
+                setAuthNotice(null);
+                setShowAuthModal(true);
+            }} onClose={() => setShowGiftCenter(false)}/>) }
 
       {/* Floating Admin Notice / Reward Banner outside active racing */}
       {!accountLocked && adminToast && screen !== 'playing' && screen !== 'paused' && (<div className="pointer-events-none fixed top-5 left-1/2 -translate-x-1/2 z-[60] max-w-md w-[90%]">

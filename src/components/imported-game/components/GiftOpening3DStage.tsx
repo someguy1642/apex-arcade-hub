@@ -370,7 +370,7 @@ export const GiftOpening3DStage: React.FC<GiftOpening3DStageProps> = ({ wrapStyl
   return (
     <div
       ref={hostRef}
-      className="relative w-full h-[250px] sm:h-[290px] rounded-xl overflow-hidden border border-amber-400/25 bg-[#070b16]"
+      className="relative w-full max-w-xl h-[250px] sm:h-[290px] rounded-xl overflow-hidden border border-primary/25 bg-background"
       aria-label="3D gift box opening animation"
     />
   );
