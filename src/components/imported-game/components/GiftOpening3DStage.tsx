@@ -347,7 +347,7 @@ export const GiftOpening3DStage: React.FC<GiftOpening3DStageProps> = ({ wrapStyl
       renderer.render(scene, camera);
 
       if (isSoftwareGl) {
-        cancelSoft = scheduleSoftwareFrame(tick, 70);
+        cancelSoft = scheduleSoftwareFrame(renderer, tick);
       } else {
         rafId = window.requestAnimationFrame(tick);
       }
